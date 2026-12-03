@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" role="img" aria-labelledby="t d">
+  <title id="t">PRISM</title>
+  <desc id="d">A single white beam of operational data enters a glass prism and leaves as four colored beams, one for each reader: developer, operator, CS and executive. One source, many lenses.</desc>
+  <style>
+    .flow{animation:flow 1.4s linear infinite}
+    .slow{animation-duration:2.2s}
+    .pulse{animation:pulse 4.5s ease-in-out infinite alternate}
+    .rise{animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
+    .d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}
+    @keyframes flow{to{stroke-dashoffset:-48}}
+    @keyframes pulse{from{opacity:.55}to{opacity:1}}
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1022"/><stop offset="1" stop-color="#171C3A"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="900" cy="240" r="420">
+      <stop offset="0" stop-color="#7A5AF0" stop-opacity=".32"/><stop offset="1" stop-color="#7A5AF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" gradientUnits="userSpaceOnUse" cx="1180" cy="300" r="300">
+      <stop offset="0" stop-color="#4A7BEA" stop-opacity=".20"/><stop offset="1" stop-color="#4A7BEA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="800" y1="120" x2="1010" y2="330">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".20"/><stop offset=".55" stop-color="#C9D4FF" stop-opacity=".07"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="inbeam" gradientUnits="userSpaceOnUse" x1="610" y1="292" x2="840" y2="236">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".35" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+    <clipPath id="card"><rect width="1280" height="480" rx="28"/></clipPath>
+    <clipPath id="inside"><path d="M900 120 L1010 330 L790 330 Z"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1280" height="480" fill="url(#bg)"/>
+    <rect width="1280" height="480" fill="url(#glow)" class="pulse"/>
+    <rect width="1280" height="480" fill="url(#glow2)"/>
+
+    <!-- faint guide lines behind the scene -->
+    <g fill="none" stroke="#C9D4FF" stroke-opacity=".06" stroke-width="1.2">
+      <circle cx="900" cy="240" r="170"/><circle cx="900" cy="240" r="250"/>
+      <circle cx="900" cy="240" r="340"/><circle cx="900" cy="240" r="440"/>
+    </g>
+
+    <!-- ============ light ============ -->
+    <!-- glow layer -->
+    <g fill="none" stroke-linecap="round" filter="url(#soft)" opacity=".75">
+      <path d="M610 292 L840 236" stroke="#FFFFFF" stroke-width="10"/>
+      <path d="M944 204 L1140 214" stroke="#5B8DEF" stroke-width="12"/>
+      <path d="M953 221 L1140 262" stroke="#5DB552" stroke-width="12"/>
+      <path d="M962 238 L1140 310" stroke="#F2C566" stroke-width="12"/>
+      <path d="M970 254 L1140 358" stroke="#E46A6A" stroke-width="12"/>
+    </g>
+
+    <!-- incoming white beam -->
+    <path d="M610 292 L840 236" fill="none" stroke="url(#inbeam)" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- dispersion inside the glass -->
+    <g clip-path="url(#inside)" fill="none" stroke-width="2.6" stroke-linecap="round" opacity=".85">
+      <path d="M840 236 L944 204" stroke="#8FB2F7"/>
+      <path d="M840 236 L953 221" stroke="#8FD486"/>
+      <path d="M840 236 L962 238" stroke="#F7D98F"/>
+      <path d="M840 236 L970 254" stroke="#F09A9A"/>
+    </g>
+
+    <!-- outgoing colored beams -->
+    <g fill="none" stroke-width="5" stroke-linecap="round">
+      <path d="M944 204 L1140 214" stroke="#5B8DEF"/>
+      <path d="M953 221 L1140 262" stroke="#5DB552"/>
+      <path d="M962 238 L1140 310" stroke="#F2C566"/>
+      <path d="M970 254 L1140 358" stroke="#E46A6A"/>
+    </g>
+    <!-- moving highlights along the beams -->
+    <g fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 38">
+      <path class="flow slow" d="M610 292 L840 236"/>
+      <path class="flow" d="M944 204 L1140 214"/>
+      <path class="flow" d="M953 221 L1140 262"/>
+      <path class="flow" d="M962 238 L1140 310"/>
+      <path class="flow" d="M970 254 L1140 358"/>
+    </g>
+
+    <!-- ============ prism ============ -->
+    <path d="M900 120 L1010 330 L790 330 Z" fill="url(#glass)" stroke="#E3E9FF" stroke-opacity=".85" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M900 142 L812 318" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="840" cy="236" r="5" fill="#FFFFFF"/>
+    <circle cx="840" cy="236" r="12" fill="#FFFFFF" fill-opacity=".25"/>
+
+    <!-- beam labels -->
+    <g font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="16" font-weight="700" text-anchor="middle">
+      <rect x="1148" y="198" width="100" height="32" rx="16" fill="#0A1024" stroke="#5B8DEF" stroke-width="1.6"/>
+      <text x="1198" y="220" fill="#9DBBFA">Developer</text>
+      <rect x="1148" y="246" width="100" height="32" rx="16" fill="#0A1024" stroke="#5DB552" stroke-width="1.6"/>
+      <text x="1198" y="268" fill="#9BD892">Operator</text>
+      <rect x="1148" y="294" width="100" height="32" rx="16" fill="#0A1024" stroke="#F2C566" stroke-width="1.6"/>
+      <text x="1198" y="316" fill="#F7D98F">CS</text>
+      <rect x="1148" y="342" width="100" height="32" rx="16" fill="#0A1024" stroke="#E46A6A" stroke-width="1.6"/>
+      <text x="1198" y="364" fill="#F2A3A3">Executive</text>
+    </g>
+    <text x="616" y="322" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="14" fill="#EEF1FF" fill-opacity=".55">operational data</text>
+    <text x="900" y="366" text-anchor="middle" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="14" fill="#EEF1FF" fill-opacity=".55">fact ledger + lenses</text>
+
+    <!-- ============ title ============ -->
+    <g class="rise">
+      <text x="88" y="196" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="84" font-weight="800" letter-spacing="2" fill="#EEF1FF">PRISM</text>
+    </g>
+    <g class="rise d1">
+      <text x="92" y="250" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="28" font-weight="500" fill="#B9A8FA" fill-opacity=".95">One source, many lenses.</text>
+    </g>
+    <g class="rise d2" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="15" fill="#EEF1FF" text-anchor="middle">
+      <g fill="#0A1024" stroke="#C9D4FF" stroke-opacity=".18">
+        <rect x="92" y="300" width="70" height="36" rx="18"/>
+        <rect x="172" y="300" width="86" height="36" rx="18"/>
+        <rect x="268" y="300" width="104" height="36" rx="18"/>
+        <rect x="382" y="300" width="64" height="36" rx="18"/>
+        <rect x="456" y="300" width="96" height="36" rx="18"/>
+      </g>
+      <text x="127" y="323">Logs</text><text x="215" y="323">Tickets</text>
+      <text x="320" y="323">Runbooks</text><text x="414" y="323">VOC</text>
+      <text x="504" y="323">Commits</text>
+    </g>
+    <g class="rise d3">
+      <text x="92" y="388" font-family="ui-rounded,'SF Pro Rounded','Nunito','Varela Round','Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,sans-serif" font-size="18" fill="#EEF1FF" fill-opacity=".55">The same facts, written for every reader.</text>
+    </g>
+  </g>
+</svg>
