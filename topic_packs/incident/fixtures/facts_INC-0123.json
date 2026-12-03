@@ -1,0 +1,448 @@
+{
+  "items": [
+    {
+      "fact_id": "F-INC0123-01",
+      "incident_id": "INC-0123",
+      "type": "symptom",
+      "statement": "로그인을 시도하면 오류 화면이 표시됨",
+      "visibility": "public",
+      "values": {
+        "first_seen": {
+          "v": "2026-12-01T14:02:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "public",
+          "display": "14:02"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "alert:login-5xx/2026-12-01T14:02",
+          "source_type": "alert",
+          "excerpt": "[ALERT] login-api 5xx ratio above threshold (window 1m)"
+        },
+        {
+          "source_ref": "voc:V-2201",
+          "source_type": "voc",
+          "excerpt": "로그인하려고 하면 오류 화면만 나와요."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.93,
+      "related_fact_ids": [
+        "F-INC0123-07"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-02",
+      "incident_id": "INC-0123",
+      "type": "customer_report",
+      "statement": "로그인이 되지 않는다는 고객 문의가 접수됨",
+      "visibility": "cs",
+      "values": {
+        "first_at": {
+          "v": "2026-12-01T14:04:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "cs",
+          "display": "14:04"
+        },
+        "count": {
+          "v": 27,
+          "kind": "count",
+          "unit": "건",
+          "visibility": "cs",
+          "display": "27건"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "voc:V-2201",
+          "source_type": "voc",
+          "excerpt": "로그인하려고 하면 오류 화면만 나와요."
+        },
+        {
+          "source_ref": "ticket:OPS-4411#c2",
+          "source_type": "ticket",
+          "excerpt": "CS 접수 27건, 첫 문의 14:04."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.9,
+      "related_fact_ids": [
+        "F-INC0123-01"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-03",
+      "incident_id": "INC-0123",
+      "type": "change",
+      "statement": "로그인 서비스에 새 버전이 배포됨",
+      "visibility": "internal",
+      "values": {
+        "deployed_at": {
+          "v": "2026-12-01T13:58:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "internal",
+          "display": "13:58"
+        },
+        "version": {
+          "v": "v2.3.1",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "v2.3.1"
+        },
+        "commit": {
+          "v": "a1b9c3e",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "a1b9c3e"
+        },
+        "author": {
+          "v": "홍길동",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "홍길동"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "deploy:login-svc/2026-12-01T13:58",
+          "source_type": "deploy",
+          "excerpt": "deploy login-svc v2.3.1 commit=a1b9c3e by=홍길동 status=success"
+        },
+        {
+          "source_ref": "commit:a1b9c3e",
+          "source_type": "commit",
+          "excerpt": "session: reject tokens without kid header (auth/session_validator.py)"
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.97,
+      "related_fact_ids": [
+        "F-INC0123-04"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-04",
+      "incident_id": "INC-0123",
+      "type": "root_cause",
+      "statement": "새 버전의 세션 토큰 검증 변경으로 기존 세션의 검증이 실패함",
+      "visibility": "internal",
+      "values": {
+        "code_path": {
+          "v": "auth/session_validator.py",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "auth/session_validator.py"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "commit:a1b9c3e",
+          "source_type": "commit",
+          "excerpt": "session: reject tokens without kid header (auth/session_validator.py)"
+        },
+        {
+          "source_ref": "ticket:OPS-4411#c3",
+          "source_type": "ticket",
+          "excerpt": "v2.3.1에서 기존 세션 토큰이 검증에 실패하는 것으로 보입니다."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.78,
+      "related_fact_ids": [
+        "F-INC0123-03",
+        "F-INC0123-05"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-05",
+      "incident_id": "INC-0123",
+      "type": "evidence",
+      "statement": "세션 검증 실패 예외가 게이트웨이 로그에 반복 기록됨",
+      "visibility": "internal",
+      "values": {
+        "host": {
+          "v": "api-gw-03",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "api-gw-03"
+        },
+        "first_at": {
+          "v": "2026-12-01T14:02:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "internal",
+          "display": "14:02"
+        },
+        "count": {
+          "v": 1240,
+          "kind": "count",
+          "unit": "건",
+          "visibility": "internal",
+          "display": "1,240건"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "log:api-gw/2026-12-01T14:02",
+          "source_type": "log",
+          "excerpt": "14:02:11 ERROR api-gw-03 SessionValidationError: missing kid header upstream=login-svc status=5xx ratio=0.18 count=1240"
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.88,
+      "related_fact_ids": [
+        "F-INC0123-04"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-06",
+      "incident_id": "INC-0123",
+      "type": "action",
+      "statement": "로그인 서비스를 직전 버전으로 롤백함",
+      "visibility": "internal",
+      "values": {
+        "at": {
+          "v": "2026-12-01T14:36:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "internal",
+          "display": "14:36"
+        },
+        "version": {
+          "v": "v2.3.0",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "v2.3.0"
+        },
+        "owner": {
+          "v": "홍길동",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "홍길동"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "deploy:login-svc/2026-12-01T14:36",
+          "source_type": "deploy",
+          "excerpt": "rollback login-svc v2.3.1 -> v2.3.0 by=홍길동 status=success"
+        },
+        {
+          "source_ref": "ticket:OPS-4411#c5",
+          "source_type": "ticket",
+          "excerpt": "14:36 v2.3.0으로 롤백 완료 (홍길동)."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.96,
+      "related_fact_ids": [
+        "F-INC0123-03",
+        "F-INC0123-09"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-07",
+      "incident_id": "INC-0123",
+      "type": "impact_scope",
+      "statement": "로그인 API 요청 일부가 서버 오류로 실패함",
+      "visibility": "public",
+      "values": {
+        "start": {
+          "v": "2026-12-01T14:02:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "public",
+          "display": "14:02"
+        },
+        "end": {
+          "v": "2026-12-01T14:41:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "public",
+          "display": "14:41"
+        },
+        "duration": {
+          "v": 39,
+          "kind": "duration",
+          "unit": null,
+          "visibility": "public",
+          "display": "39분"
+        },
+        "error_rate": {
+          "v": 0.18,
+          "kind": "percent",
+          "unit": null,
+          "visibility": "internal",
+          "display": "18%"
+        },
+        "error_class": {
+          "v": "5xx",
+          "kind": "id",
+          "unit": null,
+          "visibility": "internal",
+          "display": "5xx"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "log:api-gw/2026-12-01T14:02",
+          "source_type": "log",
+          "excerpt": "14:02:11 ERROR api-gw-03 SessionValidationError: missing kid header upstream=login-svc status=5xx ratio=0.18 count=1240"
+        },
+        {
+          "source_ref": "alert:login-recovered/2026-12-01T14:41",
+          "source_type": "alert",
+          "excerpt": "[RESOLVED] login-api 5xx ratio back to normal"
+        }
+      ],
+      "conflicts": [
+        {
+          "key": "start",
+          "v": "2026-12-01T14:05:00+09:00",
+          "display": "14:05",
+          "source_ref": "ticket:OPS-4411#c1",
+          "source_type": "ticket",
+          "excerpt": "14:05부터 로그인 오류가 발생하고 있습니다.",
+          "adopted_source_ref": "log:api-gw/2026-12-01T14:02",
+          "resolved_by": "source_priority"
+        }
+      ],
+      "confidence": 0.91,
+      "related_fact_ids": [
+        "F-INC0123-03",
+        "F-INC0123-09"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-08",
+      "incident_id": "INC-0123",
+      "type": "action",
+      "statement": "세션 캐시를 비워 남은 오류 세션을 정리함",
+      "visibility": "internal",
+      "values": {
+        "at": {
+          "v": "2026-12-01T14:39:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "internal",
+          "display": "14:39"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "ticket:OPS-4411#c6",
+          "source_type": "ticket",
+          "excerpt": "14:39 세션 캐시 flush 완료."
+        },
+        {
+          "source_ref": "runbook:RB-012#3",
+          "source_type": "runbook",
+          "excerpt": "롤백 후에는 세션 캐시를 비워 남은 오류 세션을 정리한다."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.9,
+      "related_fact_ids": [
+        "F-INC0123-06"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-09",
+      "incident_id": "INC-0123",
+      "type": "status",
+      "statement": "로그인 서비스가 정상으로 복구됨",
+      "visibility": "public",
+      "values": {
+        "as_of": {
+          "v": "2026-12-01T14:41:00+09:00",
+          "kind": "time",
+          "unit": null,
+          "visibility": "public",
+          "display": "14:41"
+        }
+      },
+      "sources": [
+        {
+          "source_ref": "alert:login-recovered/2026-12-01T14:41",
+          "source_type": "alert",
+          "excerpt": "[RESOLVED] login-api 5xx ratio back to normal"
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.95,
+      "related_fact_ids": [
+        "F-INC0123-06",
+        "F-INC0123-07"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-10",
+      "incident_id": "INC-0123",
+      "type": "workaround",
+      "statement": "로그인이 계속 되지 않으면 앱을 완전히 종료한 뒤 다시 실행하면 해결됨",
+      "visibility": "public",
+      "values": {},
+      "sources": [
+        {
+          "source_ref": "runbook:RB-012#5",
+          "source_type": "runbook",
+          "excerpt": "고객 안내: 로그인이 계속 되지 않으면 앱을 완전히 종료한 뒤 다시 실행."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.85,
+      "related_fact_ids": []
+    },
+    {
+      "fact_id": "F-INC0123-12",
+      "incident_id": "INC-0123",
+      "type": "follow_up",
+      "statement": "세션 검증 변경에 대한 하위 호환 테스트를 추가해야 함",
+      "visibility": "internal",
+      "values": {},
+      "sources": [
+        {
+          "source_ref": "ticket:OPS-4411#c8",
+          "source_type": "ticket",
+          "excerpt": "세션 검증 변경에 하위 호환 테스트 추가 필요."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.8,
+      "related_fact_ids": [
+        "F-INC0123-04"
+      ]
+    },
+    {
+      "fact_id": "F-INC0123-13",
+      "incident_id": "INC-0123",
+      "type": "runbook_step",
+      "statement": "롤백 후 로그인 성공률이 정상 범위로 돌아왔는지 확인해야 함",
+      "visibility": "internal",
+      "values": {},
+      "sources": [
+        {
+          "source_ref": "runbook:RB-012#4",
+          "source_type": "runbook",
+          "excerpt": "롤백 후 10분 동안 로그인 성공률이 정상 범위인지 확인한다."
+        }
+      ],
+      "conflicts": [],
+      "confidence": 0.86,
+      "related_fact_ids": [
+        "F-INC0123-06"
+      ]
+    }
+  ]
+}

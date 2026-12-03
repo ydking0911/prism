@@ -1,0 +1,58 @@
+# 렌즈: CS 고객 응대 스크립트. 필드 설명은 docs/api-contract.md 의 Lens 객체.
+lens_id: cs_customer_reply
+name: CS 고객 응대 스크립트
+is_default: true
+sort_order: 3
+
+axes:
+  who: cs_agent
+  why: customer_response
+  when: during_incident
+  how:
+    channel: chat
+    format: script
+    max_chars: 400
+    tone: "공손한 말투. 기술 용어를 쓰지 않는다."
+
+retrieval:
+  source_weights:
+    voc: 1.5
+    runbook: 0.8
+    ticket: 0.5
+    alert: 0.3
+    log: 0.2
+    deploy: 0.0
+    commit: 0.0
+  hard_filters:
+    max_visibility: cs
+  time_window_hours: 24
+  top_k: 8
+
+facts:
+  include_types: [symptom, impact_scope, status, eta, workaround]
+
+masking: [internal_host, ip, employee_name, code_path, vendor_name]
+
+output_schema:
+  - section: greeting
+    title: 인사
+    kind: template
+    text: "안녕하세요, 고객님."
+  - section: symptom_explanation
+    title: 상황 안내
+    kind: generated
+    format: paragraph
+    required: true
+    fact_types: [symptom, impact_scope, status, eta]
+    max_sentences: 3
+  - section: workaround
+    title: 해결 방법
+    kind: generated
+    format: paragraph
+    required: false
+    fact_types: [workaround]
+    max_sentences: 2
+  - section: apology
+    title: 사과
+    kind: template
+    text: "이용에 불편을 드려 죄송합니다."

@@ -1,0 +1,109 @@
+# PRISM 아키텍처
+
+구성 요소와 데이터가 흐르는 순서를 정리한 문서다. 배경과 결정 이유는 [기획서](planning/PRISM_세부기획서_v0.3.md), 인터페이스는 [api-contract.md](api-contract.md), 테이블은 [db-schema.md](db-schema.md), 코드 구조는 [CONVENTIONS.md](CONVENTIONS.md) 9절에 있다.
+
+![PRISM 아키텍처](assets/architecture.svg)
+
+## 구성 요소
+
+| 구성 요소 | 위치 | 역할 |
+|---|---|---|
+| 주제 팩 | `topic_packs/<이름>/` | Fact 스키마, 렌즈 정의, 원천 데이터, Mock fixture. 팩을 바꾸면 다른 업무에 적용된다 |
+| 수집 | `application/ingest_incident.py`, `extract_facts.py` | 원천 데이터를 chunk로 나누고, Fact를 추출하고, 공개 등급을 붙이고, 출처 충돌을 기록 |
+| Fact Ledger | `facts`, `fact_sources` 테이블 | 확정된 사실의 저장소. 모든 렌즈가 여기서만 사실을 가져온다 |
+| 렌즈 파이프라인 | `application/run_lenses.py`, `render_lens.py`, `supplement_evidence.py` | 렌즈별로 사실을 고르고 문장을 만들어 검사한 뒤 내보낸다. 렌즈끼리는 병렬 |
+| LLM 게이트웨이 | `infrastructure/llm/` | LLM 호출이 지나는 유일한 경로 |
+| API | `interfaces/http/`, `interfaces/sse/` | REST와 SSE |
+| 화면 | `frontend/` (WBS 4.1에서 추가) | Multi-Lens View, Fact Trace, Lens Studio, Mock 재생 |
+
+## 수집 순서
+
+1. 원천 데이터를 chunk로 나누고 임베딩과 검색 토큰을 만들어 `chunks` 에 저장한다.
+2. LLM으로 목적과 무관한 Fact를 추출한다. 숫자, 시각, 식별자는 `statement` 가 아니라 `values` 에 넣는다.
+3. `fact_schema.yaml` 의 표로 Fact와 값 각각에 공개 등급을 붙인다. LLM은 등급을 정하지 않는다.
+4. 같은 값을 두고 출처가 다르게 말하면 `source_types` 순서가 앞선 출처의 값을 확정값으로 쓰고, 나머지를 `conflicts` 에 남긴다.
+
+## 렌즈 실행 순서
+
+렌즈 하나는 아래 단계를 거친다. 단계 이름은 SSE `stage` 이벤트의 값과 같다.
+
+| 단계 | 하는 일 |
+|---|---|
+| retrieve | Ledger에서 이 장애의 Fact 중 `facts.include_types` 에 있고 `retrieval.hard_filters.max_visibility` 이하인 것을 모두 고른다. 등급이 맞지 않는 값은 Fact에서 떼어 낸다. 검색은 하지 않는다 |
+| render | 출력 스키마의 섹션 순서대로 문장을 만든다. `template` 섹션은 고정 문구를 그대로 쓴다. 문장마다 아래 "문장 처리"를 거친다 |
+| verify | 검사에 실패한 문장을 모아 한 번 다시 요청한다. 다시 실패하면 버린다 |
+| supplement | 필수 섹션이 비어 있을 때만 돈다. 아래 "근거 보충"을 따른다 |
+
+마지막에 `verdict` 로 판정과 지표를 보낸다.
+
+### 근거 보충
+
+렌더러에는 Fact만 들어간다. 원문 chunk는 렌더러에 직접 들어가지 않고 문장이 인용할 수도 없다. 원문이 문장에 닿는 길은 Fact로 추출되는 것 하나다.
+
+1. 비어 있는 필수 섹션의 `fact_types` 중 입력에 없던 유형을 모은다.
+2. 원문 chunk를 가중 하이브리드 검색으로 찾는다. 범위는 이 장애의 chunk, 장애 시작 전 `time_window_hours` 안의 chunk, 장애에 속하지 않는 공통 문서(런북)다. 렌즈의 `max_visibility` 이하인 chunk만 쓰고, `source_weights` 와 `top_k` 를 적용한다.
+3. 찾은 chunk에서 요청한 유형의 Fact만 추출한다. 수집 때와 같은 추출기와 같은 등급 표를 쓴다.
+4. 새 Fact를 Ledger에 저장하고 `supplement` completed 이벤트로 알린다. 그 뒤로는 다른 렌즈와 GET /facts에서도 보인다.
+5. 비어 있던 섹션만 한 번 다시 만든다. 새 Fact를 찾지 못했으면 다시 만들지 않고 `verdict` 가 `warn` 이 된다.
+
+렌즈마다 한 번만 돈다.
+
+### 문장 처리
+
+모델은 문장을 `section`, 슬롯이 들어간 `text`, 인용한 `fact_ids` 로 내놓는다. 슬롯은 `{{F-INC0123-07.error_rate}}` 형식이다. 문장 하나는 아래 순서를 모두 통과해야 화면으로 나간다.
+
+1. **슬롯 채움.** 슬롯을 Ledger의 값으로 바꾼다. 표기는 값의 `kind` 가 정한다. 슬롯이 가리키는 Fact는 모델이 `fact_ids` 에 적지 않았어도 인용에 넣는다.
+2. **마스킹.** 렌즈의 `masking` 규칙에 걸리는 부분을 `[표시명]` 으로 바꾼다. 슬롯으로 채운 값도 대상이다. 표시명에는 숫자를 쓰지 않는다.
+3. **검사.** 세 가지를 본다.
+   - 인용이 하나 이상 있는가
+   - 인용한 Fact와 슬롯의 값이 이 렌즈에 허용된 것인가
+   - 슬롯으로 채운 부분 밖에 숫자가 없는가
+
+화면에 한 번 나간 문장은 바뀌지 않는다. 재요청하거나 보충한 문장은 비어 있던 자리에 들어간다.
+
+## 원본의 위치
+
+같은 정의를 두 곳에 두지 않는다. 다른 곳은 원본을 따라간다.
+
+| 대상 | 원본 | 따라가는 것 |
+|---|---|---|
+| Fact 유형, 값 종류, 값별 공개 등급 | `topic_packs/<이름>/fact_schema.yaml` | 추출 프롬프트, 검사 규칙 |
+| 렌즈 정의 | `topic_packs/<이름>/lenses/*.yaml` | `lenses` 테이블, GET /api/lenses |
+| API 응답과 SSE 이벤트의 구조 | `domain` 과 `interfaces` 의 Pydantic 모델 | [api-contract.md](api-contract.md), Mock fixture |
+| 테이블 | `infrastructure/db` 의 ORM 모델 | [db-schema.md](db-schema.md), Alembic 마이그레이션 |
+
+코드가 생기기 전인 지금은 두 스펙 문서가 원본 역할을 한다. WBS 3.1에서 모델을 만들 때 문서에 맞춘다.
+
+## 기획서와 다른 점
+
+기획서 v0.3의 예시에서 아래를 바꿨다. 이유는 모두 구현 규칙과 맞추기 위한 것이다.
+
+| 항목 | 기획서 | 확정 | 이유 |
+|---|---|---|---|
+| 시각 값의 `v` | `"14:02"` | ISO 8601 문자열 + 화면 표기 `display` | 시각은 시간대가 붙은 ISO 8601로 주고받는다(CONVENTIONS 7절) |
+| Fact의 `sources` | 문자열 배열 | `source_ref`, `source_type`, `excerpt` 를 가진 객체 배열 | Fact Trace 카드에 원문을 보여 주기 위해 |
+| 렌즈의 공개 등급 필터 | `visibility: [public, cs]` | `max_visibility: cs` | 등급에 순서가 있어 상한 하나로 충분하고, `[public, internal]` 같은 잘못된 조합을 막는다 |
+| 렌즈의 `exclude_types` | 있음 | 없음 | `include_types` 와 공개 등급으로 같은 결과가 나온다 |
+| 인사말, 사과 문장 | 언급 없음 | 출력 스키마의 `template` 섹션 | 인용할 사실이 없는 문장을 모델이 쓰면 인용 검사에 걸린다 |
+| `5xx` 같은 표기 | `statement` 에 포함 | `values` 의 `id` 값 | 슬롯 밖 숫자 검사와 충돌한다 |
+| 원문 chunk의 쓰임 (D2) | 렌즈가 Fact와 원문 chunk를 둘 다 검색하는 이중 경로 | 렌더러에는 Fact만 들어가고, chunk는 근거 보충에서 Fact로 추출될 때만 쓰인다 | 문장은 Fact만 인용할 수 있어 chunk에서 온 내용은 인용 검사를 통과하지 못한다 |
+| Fact 유형 필터 (D1) | 차단은 공개 등급만, 나머지는 가중치 | `include_types` 에 없는 유형은 들어가지 않는다 | 장애 1건의 Fact는 전부 들어갈 수 있는 양이라 가중치로 줄 세울 필요가 없다. 검색 가중치는 근거 보충에서만 쓴다 |
+| 단계 | `retrieve → render → mask → verify` | `retrieve → render → verify → supplement`. 마스킹과 검사는 `render` 안에서 문장마다 하고, `verify` 는 실패한 문장의 재요청이다 | 문장 단위로 내보내려면 마스킹과 검사가 문장마다 끝나야 한다 |
+| 출처 종류 | `voc`, `faq`, `incident_report`, `runbook`, `log`, `commit` | `log`, `alert`, `deploy`, `commit`, `ticket`, `runbook`, `voc` | 8.2의 원천 데이터 구성에 맞췄다 |
+| 출처 우선순위 | 로그·알람 > 티켓 > VOC | `source_types` 의 순서. 로그와 알람 사이에도 순서가 있고 배포·커밋·런북이 추가됐다 | 같은 순위가 있으면 확정값을 정할 수 없다 |
+| CS 렌즈의 섹션 | 인사, 증상, 해결 방법, ETA, 사과와 후속 안내 | 인사, 상황 안내(ETA 포함), 해결 방법, 사과 | ETA Fact가 없는 장애에서 필수 섹션이 비지 않게 하기 위해 |
+| 근거율 (9장) | 인용한 문장 수 / 전체 문장 수 | 나간 문장 수 / (나간 문장 수 + 버린 문장 수) | 인용이 없는 문장은 화면에 나가지 않아 원래 정의로는 항상 1이다 |
+| 첫 문장 시간 (9장) | 첫 문장 | 첫 `generated` 문장 | 고정 문구는 생성 지연을 보여 주지 않는다 |
+
+## 정해지지 않은 것
+
+| 항목 | 정하는 시점 |
+|---|---|
+| LLM 제공자와 모델, 임베딩 모델과 차원 | WBS 3.1 (기획서 오픈 이슈 #1에 따름) |
+| 마스킹 규칙의 정의(이름별 패턴, 사전, 표시명)와 파일 위치. fixture의 표시명은 임시 값이다 | WBS 2.1, 3.7 |
+| 마스킹을 시연할 렌즈와 데이터. CS 렌즈는 내부 값이 입력에 없어 가릴 것이 거의 없다 | WBS 2.1 |
+| 진행 중인 장애(`ended_at` 없음, `eta` Fact)의 데이터와 fixture | WBS 2.1 |
+| Lens Studio 화면이 4축 선택으로 렌즈 설정을 만드는 방법. 서버는 검증만 한다 | WBS 4.4 |
+| 5번째 렌즈(`client_postmortem`)의 정의와 재생용 fixture | WBS 4.4 |
+| 실제 응답을 fixture 형식으로 저장하는 수단 | WBS 5.1 |
+| 효율 지표의 수작업 기준 시간을 전달하는 방법 | WBS 2.2, 4.5 |

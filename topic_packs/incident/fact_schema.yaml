@@ -1,0 +1,149 @@
+# 주제 팩 `incident` 의 Fact 스키마.
+# Fact 유형, 값 종류, 값별 공개 등급 기본값, 출처 우선순위를 정한다.
+# 공개 등급은 LLM이 판단하지 않고 이 표를 그대로 적용한다(기획서 4.2, D8).
+# API로 나가는 Fact의 구조는 docs/api-contract.md, 저장 구조는 docs/db-schema.md.
+
+pack: incident
+
+# 낮은 등급에서 높은 등급 순서. 렌즈는 자기 등급 이하의 Fact와 값만 받는다.
+visibility_levels: [public, cs, internal]
+
+# 출처 종류. 앞에 있을수록 우선순위가 높다.
+# 같은 값을 두고 출처가 다르게 말하면 우선순위가 높은 출처의 값을 확정값으로 쓰고,
+# 나머지는 Fact의 conflicts에 남긴다.
+source_types: [log, alert, deploy, commit, ticket, runbook, voc]
+
+# 출처 종류별 원문(chunk)의 공개 등급. 원문에도 LLM이 등급을 정하지 않고 이 표를 적용한다.
+# 근거 보충에서 원문을 다시 찾을 때 렌즈는 자기 등급 이하의 원문만 쓴다.
+source_visibility:
+  log: internal
+  alert: internal
+  deploy: internal
+  commit: internal
+  ticket: internal
+  runbook: internal
+  voc: cs
+
+# 값 종류. 슬롯을 채울 때 종류에 따라 표기가 정해진다.
+value_kinds:
+  time:
+    stored_as: "시간대가 붙은 ISO 8601 문자열"
+    display: "HH:MM (Asia/Seoul)"
+    example: { v: "2026-12-01T14:02:00+09:00", display: "14:02" }
+  duration:
+    stored_as: "분 단위 정수"
+    display: "N분"
+    example: { v: 39, display: "39분" }
+  percent:
+    stored_as: "0과 1 사이의 소수"
+    display: "N%"
+    example: { v: 0.18, display: "18%" }
+  count:
+    stored_as: "정수. 단위는 값 정의의 unit"
+    display: "천 단위 구분 기호 + 단위"
+    example: { v: 1240, display: "1,240건" }
+  id:
+    stored_as: "문자열 (버전, 커밋, 호스트, 경로, 담당자 등)"
+    display: "저장된 문자열 그대로"
+    example: { v: "v2.3.1", display: "v2.3.1" }
+
+# Fact 유형.
+#   visibility      Fact 자체의 공개 등급 기본값 (이 사실이 있었다는 것을 볼 수 있는 범위)
+#   timeline_value  타임라인에 올릴 때 시각으로 쓰는 값 이름. 없으면 타임라인에 올리지 않는다.
+#   values          값 이름별 종류와 공개 등급 기본값. 값의 등급은 Fact의 등급보다 낮을 수 없다.
+# statement에는 숫자를 쓰지 않는다. 숫자, 시각, 식별자는 모두 values에 둔다.
+# 같은 개념의 값은 한 유형에만 둔다. 두 유형에 있으면 렌즈마다 다른 값을 쓸 수 있다.
+#   장애 구간(시작, 종료, 지속 시간)  impact_scope
+#   배포 버전과 커밋                  change
+fact_types:
+  symptom:
+    description: 사용자나 모니터링에서 관찰된 증상. first_seen은 증상이 처음 관찰된 시각이고 장애 시작 시각은 impact_scope.start다
+    visibility: public
+    timeline_value: first_seen
+    values:
+      first_seen: { kind: time, visibility: public }
+
+  customer_report:
+    description: 고객 문의로 접수된 내용
+    visibility: cs
+    timeline_value: first_at
+    values:
+      first_at: { kind: time, visibility: cs }
+      count: { kind: count, unit: 건, visibility: cs }
+
+  impact_scope:
+    description: 영향 범위와 장애 구간. 장애의 시작, 종료, 지속 시간은 이 유형의 값만 쓴다
+    visibility: public
+    values:
+      start: { kind: time, visibility: public }
+      end: { kind: time, visibility: public }
+      duration: { kind: duration, visibility: public }
+      error_rate: { kind: percent, visibility: internal }
+      error_class: { kind: id, visibility: internal }
+
+  status:
+    description: 현재 서비스 상태
+    visibility: public
+    timeline_value: as_of
+    values:
+      as_of: { kind: time, visibility: public }
+
+  eta:
+    description: 복구 예상 시각
+    visibility: public
+    values:
+      eta: { kind: time, visibility: public }
+
+  workaround:
+    description: 고객이 직접 할 수 있는 임시 해결 방법
+    visibility: public
+    values: {}
+
+  change:
+    description: 배포, 설정 변경 등 장애 전후의 변경 이력
+    visibility: internal
+    timeline_value: deployed_at
+    values:
+      deployed_at: { kind: time, visibility: internal }
+      version: { kind: id, visibility: internal }
+      commit: { kind: id, visibility: internal }
+      author: { kind: id, visibility: internal }
+
+  root_cause:
+    description: 원인 또는 원인 후보
+    visibility: internal
+    values:
+      code_path: { kind: id, visibility: internal }
+
+  evidence:
+    description: 원인을 뒷받침하는 로그나 지표. first_at은 해당 로그가 처음 기록된 시각이다
+    visibility: internal
+    values:
+      host: { kind: id, visibility: internal }
+      first_at: { kind: time, visibility: internal }
+      count: { kind: count, unit: 건, visibility: internal }
+
+  action:
+    description: 이미 수행한 조치
+    visibility: internal
+    timeline_value: at
+    values:
+      at: { kind: time, visibility: internal }
+      version: { kind: id, visibility: internal }
+      owner: { kind: id, visibility: internal }
+
+  runbook_step:
+    description: 런북이 권하는 조치 단계 중 아직 하지 않은 것
+    visibility: internal
+    values: {}
+
+  follow_up:
+    description: 남아 있는 후속 작업
+    visibility: internal
+    values: {}
+
+  sla:
+    description: SLA에 미친 영향. 이번 장애의 중단 시간은 impact_scope.duration을 쓴다
+    visibility: internal
+    values:
+      allowance: { kind: duration, visibility: internal }

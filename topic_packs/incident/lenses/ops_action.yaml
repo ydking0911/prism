@@ -1,0 +1,50 @@
+# 렌즈: 운영자 조치 체크리스트. 필드 설명은 docs/api-contract.md 의 Lens 객체.
+lens_id: ops_action
+name: 운영자 조치 체크리스트
+is_default: true
+sort_order: 2
+
+axes:
+  who: operator
+  why: action
+  when: during_incident
+  how:
+    channel: wiki
+    format: checklist
+    max_chars: 600
+    tone: "짧은 명사형 항목. 누가 언제 했는지 드러나게 쓴다."
+
+retrieval:
+  source_weights:
+    runbook: 1.5
+    ticket: 1.3
+    alert: 1.0
+    deploy: 1.0
+    log: 0.8
+    commit: 0.3
+    voc: 0.2
+  hard_filters:
+    max_visibility: internal
+  time_window_hours: 24
+  top_k: 8
+
+facts:
+  include_types: [impact_scope, status, action, runbook_step, follow_up, change]
+
+masking: []
+
+output_schema:
+  - section: current_status
+    title: 현재 상태
+    kind: generated
+    format: paragraph
+    required: true
+    fact_types: [status, impact_scope]
+    max_sentences: 2
+  - section: checklist
+    title: 조치 체크리스트
+    kind: generated
+    format: checklist
+    required: true
+    fact_types: [action, runbook_step, follow_up]
+    max_sentences: 6

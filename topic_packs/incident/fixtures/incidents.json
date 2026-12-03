@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "incident_id": "INC-0123",
+      "title": "로그인 API 5xx 급증",
+      "status": "resolved",
+      "started_at": "2026-12-01T14:02:00+09:00",
+      "ended_at": "2026-12-01T14:41:00+09:00",
+      "fact_count": 12
+    }
+  ]
+}

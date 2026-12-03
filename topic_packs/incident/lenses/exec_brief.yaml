@@ -1,0 +1,57 @@
+# 렌즈: 경영진 보고. 필드 설명은 docs/api-contract.md 의 Lens 객체.
+lens_id: exec_brief
+name: 경영진 보고
+is_default: true
+sort_order: 4
+
+axes:
+  who: executive
+  why: report
+  when: during_incident
+  how:
+    channel: slack
+    format: brief
+    max_chars: 200
+    tone: "한 줄에 결론 하나. 수식어를 쓰지 않는다."
+
+retrieval:
+  source_weights:
+    ticket: 1.5
+    alert: 1.2
+    voc: 1.0
+    deploy: 0.8
+    runbook: 0.5
+    log: 0.3
+    commit: 0.2
+  hard_filters:
+    max_visibility: internal
+  time_window_hours: 24
+  top_k: 6
+
+facts:
+  include_types: [impact_scope, sla, status, eta, change]
+
+masking: [employee_name, internal_host, ip, code_path]
+
+output_schema:
+  - section: impact
+    title: 영향
+    kind: generated
+    format: paragraph
+    required: true
+    fact_types: [impact_scope]
+    max_sentences: 1
+  - section: sla
+    title: SLA
+    kind: generated
+    format: paragraph
+    required: true
+    fact_types: [sla]
+    max_sentences: 1
+  - section: status
+    title: 상태
+    kind: generated
+    format: paragraph
+    required: true
+    fact_types: [status, eta, change]
+    max_sentences: 1
