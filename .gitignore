@@ -1,0 +1,31 @@
+# 시크릿
+.env
+.env.*
+!.env.example
+
+# 도구 상태
+.omc/
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+.next/
+out/
+
+# OS·에디터
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# gh CLI용 임시 본문
+issue.md
+pr.md
