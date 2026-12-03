@@ -72,7 +72,7 @@
 | API 응답과 SSE 이벤트의 구조 | `domain` 과 `interfaces` 의 Pydantic 모델 | [api-contract.md](api-contract.md), Mock fixture |
 | 테이블 | `infrastructure/db` 의 ORM 모델 | [db-schema.md](db-schema.md), Alembic 마이그레이션 |
 
-코드가 생기기 전인 지금은 두 스펙 문서가 원본 역할을 한다. WBS 3.1에서 모델을 만들 때 문서에 맞춘다.
+문서와 코드가 같은지는 테스트가 확인한다. `backend/tests/contract` 는 응답과 계약 문서를, `backend/tests/integration` 은 DB의 테이블·컬럼 이름과 리비전을 DB 스펙과 대조한다. 타입과 제약은 테스트가 보지 않으므로 마이그레이션을 만들 때 직접 대조한다. 아직 코드가 없는 엔드포인트와 도메인 객체는 스펙 문서가 원본 역할을 하고, 구현할 때 문서에 맞춘다.
 
 ## 기획서와 다른 점
 
@@ -99,7 +99,8 @@
 
 | 항목 | 정하는 시점 |
 |---|---|
-| LLM 제공자와 모델, 임베딩 모델과 차원 | WBS 3.1 (기획서 오픈 이슈 #1에 따름) |
+| 임베딩 모델과 차원. 정해지면 `chunks.embedding` 컬럼을 추가한다 | WBS 3.2 (기획서 오픈 이슈 #1에 따름) |
+| LLM 제공자와 모델 | WBS 3.3 (기획서 오픈 이슈 #1에 따름) |
 | 마스킹 규칙의 정의(이름별 패턴, 사전, 표시명)와 파일 위치. fixture의 표시명은 임시 값이다 | WBS 2.1, 3.7 |
 | 마스킹을 시연할 렌즈와 데이터. CS 렌즈는 내부 값이 입력에 없어 가릴 것이 거의 없다 | WBS 2.1 |
 | 진행 중인 장애(`ended_at` 없음, `eta` Fact)의 데이터와 fixture | WBS 2.1 |

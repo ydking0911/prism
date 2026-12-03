@@ -1,0 +1,86 @@
+[project]
+name = "prism"
+# 패키지 버전이다. API 스펙 버전은 prism.interfaces.http 의 CONTRACT_VERSION 이다.
+version = "0.0.0"
+description = "PRISM 백엔드"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=1.0",
+    "import-linter>=2.1",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prism"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic이 만든 파일은 줄 길이를 맞추지 않는다.
+"migrations/versions/*" = ["E501"]
+
+# 레이어 규칙 (docs/CONVENTIONS.md 9.1). 의존은 interfaces → application → domain ← infrastructure 로만 흐른다.
+[tool.importlinter]
+root_package = "prism"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "domain 은 다른 레이어를 import하지 않는다"
+type = "forbidden"
+source_modules = ["prism.domain"]
+forbidden_modules = ["prism.application", "prism.infrastructure", "prism.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "domain 은 표준 라이브러리와 Pydantic만 쓴다"
+type = "forbidden"
+source_modules = ["prism.domain"]
+forbidden_modules = [
+    "alembic",
+    "asyncpg",
+    "fastapi",
+    "pydantic_settings",
+    "sqlalchemy",
+    "starlette",
+    "uvicorn",
+]
+
+[[tool.importlinter.contracts]]
+name = "application 은 infrastructure 와 interfaces 를 import하지 않는다"
+type = "forbidden"
+source_modules = ["prism.application"]
+forbidden_modules = ["prism.infrastructure", "prism.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "infrastructure 는 interfaces 를 import하지 않는다"
+type = "forbidden"
+source_modules = ["prism.infrastructure"]
+forbidden_modules = ["prism.interfaces"]

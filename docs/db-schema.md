@@ -2,9 +2,9 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | v0.0.1 |
+| 버전 | v0.1.0 |
 | 최종 수정일 | 2026-12-03 |
-| 코드 기준 | Alembic 리비전 없음 (첫 마이그레이션은 WBS 3.1에서 추가하며, 그때 리비전 ID를 적는다) |
+| 코드 기준 | Alembic 리비전 `0001` |
 
 PostgreSQL(pgvector) 하나에 두는 테이블의 정의다. 모든 테이블이 따르는 규칙은 [CONVENTIONS.md](CONVENTIONS.md) 6절, 이 문서의 양식과 버전 규칙은 8절에 있다.
 
@@ -13,7 +13,7 @@ PostgreSQL(pgvector) 하나에 두는 테이블의 정의다. 모든 테이블�
 - 모든 테이블에 `created_at`, `updated_at` 이 있다. 타입은 `timestamptz`, `NOT NULL`, 기본값 `now()` 이다. 아래 표에서는 생략한다.
 - NULL 열이 N이면 `NOT NULL` 이다.
 - 필요한 확장: `vector`.
-- 임베딩 차원은 아래에서 `D` 로 적는다. 임베딩 모델을 정하는 WBS 3.1에서 숫자로 고정한다.
+- 임베딩 컬럼(`chunks.embedding`)은 아직 없다. 임베딩 모델과 차원을 정하는 WBS 3.2에서 마이그레이션으로 추가한다.
 
 ## incidents
 
@@ -42,9 +42,8 @@ PostgreSQL(pgvector) 하나에 두는 테이블의 정의다. 모든 테이블�
 | search_tokens | text | N | | | 키워드 검색용 한국어 토큰을 공백으로 이은 문자열 |
 | occurred_at | timestamptz | Y | | | 원문이 가리키는 시각. 런북처럼 시각이 없는 문서는 NULL |
 | visibility | text | N | 없음 | `ck_chunks_visibility`: `public`, `cs`, `internal` 중 하나 | 공개 등급. `fact_schema.yaml` 의 `source_visibility` 표로 정한다 |
-| embedding | vector(D) | N | | | 임베딩 |
 
-인덱스: `ix_chunks_incident_id`, `ix_chunks_source_type`, `ix_chunks_embedding`(벡터 검색용).
+인덱스: `ix_chunks_incident_id`, `ix_chunks_source_type`.
 
 ## facts
 
@@ -121,4 +120,5 @@ API의 `sources[].source_ref`, `sources[].source_type` 은 연결된 `chunks` �
 
 | 버전 | 날짜 | 이슈 | 변경 |
 |---|---|---|---|
+| v0.1.0 | 2026-12-03 | #5 | 첫 마이그레이션(`0001`) 추가. `chunks.embedding` 컬럼과 `ix_chunks_embedding` 인덱스를 WBS 3.2로 미룸 |
 | v0.0.1 | 2026-12-03 | #3 | 최초 작성 |

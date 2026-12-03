@@ -174,7 +174,34 @@ git switch -c "hotfix/#21/CS-패널-마스킹-누락" prod
 git clone https://github.com/ydking0911/prism.git
 ```
 
-`.env.example`, compose 파일, 실행 절차는 WBS 3.1(인프라)에서 추가하고, 그때 이 절과 README를 함께 갱신한다. 두 사람 모두 README만 보고 전체를 띄울 수 있어야 한다([WBS.md](WBS.md) 12.8).
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up --build
+```
+
+실행 절차의 원본은 README의 "실행 방법"이다. 두 사람 모두 README만 보고 전체를 띄울 수 있어야 한다([WBS.md](WBS.md) 12.8). 절차가 바뀌면 README를 같은 PR에서 고친다.
+
+### 백엔드 이미지
+
+- 빌드 컨텍스트는 저장소 루트다. 소스, 테스트, 주제 팩, 테스트가 대조하는 파일(`.env.example`, `compose.yaml`, 두 스펙 문서)을 이미지에 복사한다. 코드를 바꾸면 이미지를 다시 빌드한다.
+- 테스트, 린트, 레이어 검사는 `api` 서비스로 실행한다. 레이어 검사는 테스트에 들어 있다.
+
+```bash
+docker compose run --rm api pytest
+```
+
+```bash
+docker compose run --rm api ruff check
+```
+
+- 의존성은 `backend/pyproject.toml` 에 추가하고 잠금 파일을 다시 만든 뒤 이미지를 빌드한다.
+
+```bash
+docker compose run --rm -v ./backend:/app/backend api uv lock
+```
 
 ## 4. 환경 변수와 시크릿
 
@@ -183,6 +210,7 @@ git clone https://github.com/ydking0911/prism.git
 - 환경 변수 파일은 저장소 루트의 `.env` 하나다. 서비스별로 `.env` 를 따로 만들지 않고, compose가 이 파일을 읽어 각 컨테이너에 넘긴다.
 - `.env` 는 커밋하지 않는다. `.env.example` 은 커밋하고, **코드가 읽는 모든 키**를 담는다. 시크릿이 아닌 값은 바로 쓸 수 있는 기본값을 적고, 시크릿은 값을 비워 둔다. 키마다 한 줄 주석으로 용도를 적는다.
 - 새 컴퓨터에서는 `.env.example` 을 `.env` 로 복사하고 시크릿만 채우면 전체가 떠야 한다.
+- DB 비밀번호(`POSTGRES_PASSWORD`)는 시크릿으로 보지 않고 `.env.example` 에 개발용 기본값을 둔다. DB가 compose 내부 네트워크에서만 닿고, 값이 비어 있으면 복사만 해서는 테스트가 돌지 않기 때문이다.
 - 컴퓨터 간 `.env` 공유는 git이 아닌 비밀번호 관리자 등 별도 수단으로 한다.
 
 ### 이름
@@ -206,7 +234,7 @@ git clone https://github.com/ydking0911/prism.git
 ### 키 추가·변경
 
 - 키를 추가·삭제·변경하는 커밋은 `.env.example`, 설정 클래스, 이 키를 쓰는 compose 파일을 함께 고친다.
-- `.env.example` 의 키 목록과 설정 클래스의 필드가 같은지 테스트로 확인한다(WBS 3.1에서 추가).
+- `.env.example` 의 키 목록이 설정 클래스의 필드와 compose 파일이 읽는 키를 합친 것과 같은지 테스트로 확인한다(`backend/tests/unit/infrastructure/test_config.py`).
 - 키가 바뀌면 PR 본문에 적는다. 상대방이 자기 `.env` 를 고쳐야 하기 때문이다.
 
 ### 시크릿
@@ -250,6 +278,12 @@ git clone https://github.com/ydking0911/prism.git
 - 스키마는 **Alembic 마이그레이션 파일로만** 바꾼다. DB에 직접 DDL을 실행하지 않는다.
 - `dev` 에 머지된 마이그레이션 파일은 고치지 않는다. 바꿀 것이 있으면 새 마이그레이션을 추가한다.
 - 마이그레이션은 compose로 실행하고, 백엔드 컨테이너가 뜰 때 최신 리비전까지 적용한다.
+- 마이그레이션 파일은 ORM 모델을 먼저 고친 뒤 아래 명령으로 만들고, 만들어진 파일을 읽어 보고 커밋한다. 리비전 ID는 네 자리 순번이다(`0001`, `0002`).
+
+```bash
+docker compose run --rm -v ./backend/migrations/versions:/app/backend/migrations/versions api alembic revision --autogenerate --rev-id 0002 -m "<설명>"
+```
+
 - DB 접근은 SQLAlchemy(비동기)로 한다. ORM 모델이 테이블 정의의 원본이고 `infrastructure/db` 에만 둔다(9.4). 직접 쓴 SQL은 벡터 검색처럼 ORM으로 표현하기 어려운 경우에만 쓰고 한 모듈에 모은다.
 - DB는 하나다. 목적별로 DB나 스키마를 나누지 않는다(기획서 D6).
 
@@ -379,7 +413,7 @@ git diff --staged --stat
 
 **의존은 한 방향으로만 흐른다.** `interfaces → application → domain ← infrastructure`. `domain` 은 다른 레이어를 import하지 않고, `application` 은 `infrastructure` 와 `interfaces` 를 import하지 않는다. `application` 이 바깥 기능을 쓸 때는 포트(Protocol)로 받는다.
 
-이 규칙은 `import-linter` 로 검사하고 테스트와 함께 compose에서 돌린다(설정은 WBS 3.1). 위반하면 테스트 실패로 처리한다.
+이 규칙은 `import-linter` 로 검사하고 테스트와 함께 compose에서 돌린다(설정은 `backend/pyproject.toml`). 위반하면 테스트 실패로 처리한다.
 
 ### 9.2 폴더와 파일
 
