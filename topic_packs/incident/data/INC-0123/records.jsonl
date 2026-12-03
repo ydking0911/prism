@@ -1,0 +1,16 @@
+{"source_type": "commit", "source_ref": "commit:a1b9c3e", "occurred_at": "2026-12-01T13:41:00+09:00", "content": "session: reject tokens without kid header (auth/session_validator.py)\nfiles: auth/session_validator.py, tests/test_session_validator.py"}
+{"source_type": "deploy", "source_ref": "deploy:login-svc/2026-12-01T13:58", "occurred_at": "2026-12-01T13:58:20+09:00", "content": "deploy login-svc v2.3.1 commit=a1b9c3e by=홍길동 status=success"}
+{"source_type": "log", "source_ref": "log:api-gw/2026-12-01T14:01", "occurred_at": "2026-12-01T14:01:00+09:00", "content": "14:01:02 INFO api-gw-01 request ok upstream=login-svc status=200 latency_ms=41\n14:01:40 INFO api-gw-03 request ok upstream=profile-svc status=200 latency_ms=38"}
+{"source_type": "log", "source_ref": "log:api-gw/2026-12-01T14:02", "occurred_at": "2026-12-01T14:02:00+09:00", "content": "14:02:05 WARN api-gw-03 upstream=login-svc status=5xx\n14:02:11 ERROR api-gw-03 SessionValidationError: missing kid header upstream=login-svc status=5xx ratio=0.18 count=1240"}
+{"source_type": "alert", "source_ref": "alert:login-5xx/2026-12-01T14:02", "occurred_at": "2026-12-01T14:02:30+09:00", "content": "[ALERT] login-api 5xx ratio above threshold (window 1m)"}
+{"source_type": "voc", "source_ref": "voc:V-2201", "occurred_at": "2026-12-01T14:04:00+09:00", "content": "로그인하려고 하면 오류 화면만 나와요."}
+{"source_type": "voc", "source_ref": "voc:V-2202", "occurred_at": "2026-12-01T14:09:00+09:00", "content": "앱을 켜면 로그인이 풀려 있고 다시 들어가지지 않습니다."}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c1", "occurred_at": "2026-12-01T14:07:00+09:00", "content": "14:05부터 로그인 오류가 발생하고 있습니다."}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c2", "occurred_at": "2026-12-01T14:10:00+09:00", "content": "CS 접수 27건, 첫 문의 14:04."}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c3", "occurred_at": "2026-12-01T14:20:00+09:00", "content": "v2.3.1에서 기존 세션 토큰이 검증에 실패하는 것으로 보입니다."}
+{"source_type": "deploy", "source_ref": "deploy:login-svc/2026-12-01T14:36", "occurred_at": "2026-12-01T14:36:10+09:00", "content": "rollback login-svc v2.3.1 -> v2.3.0 by=홍길동 status=success"}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c5", "occurred_at": "2026-12-01T14:37:00+09:00", "content": "14:36 v2.3.0으로 롤백 완료 (홍길동)."}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c6", "occurred_at": "2026-12-01T14:40:00+09:00", "content": "14:39 세션 캐시 flush 완료."}
+{"source_type": "alert", "source_ref": "alert:login-recovered/2026-12-01T14:41", "occurred_at": "2026-12-01T14:41:00+09:00", "content": "[RESOLVED] login-api 5xx ratio back to normal"}
+{"source_type": "log", "source_ref": "log:api-gw/2026-12-01T14:41", "occurred_at": "2026-12-01T14:41:00+09:00", "content": "14:41:03 INFO api-gw-03 request ok upstream=login-svc status=200 latency_ms=44"}
+{"source_type": "ticket", "source_ref": "ticket:OPS-4411#c8", "occurred_at": "2026-12-01T15:10:00+09:00", "content": "세션 검증 변경에 하위 호환 테스트 추가 필요."}

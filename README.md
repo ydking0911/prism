@@ -64,6 +64,7 @@
 |---|---|
 | 백엔드 | Python, FastAPI, SSE |
 | 데이터베이스 | PostgreSQL + pgvector |
+| 임베딩 | Cohere Embed API |
 | 프론트엔드 | Next.js, Tailwind, shadcn/ui |
 | 실행 | docker compose |
 
@@ -98,7 +99,10 @@ API가 뜨면 `http://127.0.0.1:8000/api/health` 가 `{"status":"ok","contract_v
 |---|---|
 | 테스트 | `docker compose run --rm api pytest` |
 | 린트 | `docker compose run --rm api ruff check` |
+| 원천 데이터 수집 | `docker compose run --rm api prism-ingest incident` |
 | 코드나 의존성을 바꾼 뒤 다시 띄우기 | `docker compose up --build` |
 | DB를 비우고 처음부터 | `docker compose down -v` |
+
+수집은 `topic_packs/incident/data/` 의 원천 데이터를 chunk로 저장한다. `.env` 의 `EMBEDDING_API_KEY` 가 비어 있으면 임베딩만 건너뛴다. 데이터 형식은 [docs/architecture.md](docs/architecture.md)에 있다.
 
 소스는 이미지에 복사되므로 코드를 바꾸면 이미지를 다시 빌드해야 반영된다. 의존성 추가와 마이그레이션 작성 방법은 [docs/CONVENTIONS.md](docs/CONVENTIONS.md) 3절과 6절에 있다.

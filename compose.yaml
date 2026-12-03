@@ -26,6 +26,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      # 비워 둘 수 있다. 키 자체가 없으면 멈춘다.
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY?}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:?}
     depends_on:
       db:
         condition: service_healthy

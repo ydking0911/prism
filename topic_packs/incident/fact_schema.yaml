@@ -24,6 +24,13 @@ source_visibility:
   runbook: internal
   voc: cs
 
+# chunk 하나의 최대 글자 수. 원문이 이보다 길면 줄 경계에서 나눈다.
+chunk_max_chars: 1200
+
+# 형태소 분석기가 쪼개지 않아야 하는 용어. 사전에 없어 나뉘는 말을 넣는다(예: 롤백 → 롤 + 백).
+# 저장할 때와 검색할 때 같은 목록을 쓴다. 바꾸면 다시 수집한다.
+search_terms: [롤백]
+
 # 값 종류. 슬롯을 채울 때 종류에 따라 표기가 정해진다.
 value_kinds:
   time:

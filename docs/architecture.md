@@ -9,7 +9,7 @@
 | 구성 요소 | 위치 | 역할 |
 |---|---|---|
 | 주제 팩 | `topic_packs/<이름>/` | Fact 스키마, 렌즈 정의, 원천 데이터, Mock fixture. 팩을 바꾸면 다른 업무에 적용된다 |
-| 수집 | `application/ingest_incident.py`, `extract_facts.py` | 원천 데이터를 chunk로 나누고, Fact를 추출하고, 공개 등급을 붙이고, 출처 충돌을 기록 |
+| 수집 | `application/ingest_records.py`, `extract_facts.py` | 원천 데이터를 chunk로 나누고, Fact를 추출하고, 공개 등급을 붙이고, 출처 충돌을 기록 |
 | Fact Ledger | `facts`, `fact_sources` 테이블 | 확정된 사실의 저장소. 모든 렌즈가 여기서만 사실을 가져온다 |
 | 렌즈 파이프라인 | `application/run_lenses.py`, `render_lens.py`, `supplement_evidence.py` | 렌즈별로 사실을 고르고 문장을 만들어 검사한 뒤 내보낸다. 렌즈끼리는 병렬 |
 | LLM 게이트웨이 | `infrastructure/llm/` | LLM 호출이 지나는 유일한 경로 |
@@ -18,7 +18,7 @@
 
 ## 수집 순서
 
-1. 원천 데이터를 chunk로 나누고 임베딩과 검색 토큰을 만들어 `chunks` 에 저장한다.
+1. 원천 데이터를 chunk로 나누고 임베딩과 검색 토큰을 만들어 `chunks` 에 저장한다. 원문의 공개 등급은 `fact_schema.yaml` 의 `source_visibility` 표로 정한다.
 2. LLM으로 목적과 무관한 Fact를 추출한다. 숫자, 시각, 식별자는 `statement` 가 아니라 `values` 에 넣는다.
 3. `fact_schema.yaml` 의 표로 Fact와 값 각각에 공개 등급을 붙인다. LLM은 등급을 정하지 않는다.
 4. 같은 값을 두고 출처가 다르게 말하면 `source_types` 순서가 앞선 출처의 값을 확정값으로 쓰고, 나머지를 `conflicts` 에 남긴다.
@@ -61,6 +61,34 @@
 
 화면에 한 번 나간 문장은 바뀌지 않는다. 재요청하거나 보충한 문장은 비어 있던 자리에 들어간다.
 
+## 원천 데이터 형식
+
+수집 명령(`prism-ingest`)은 주제 팩의 `data/` 폴더를 읽는다. 합성 데이터도 이 형식으로 만든다.
+
+```
+topic_packs/<이름>/data/
+  <장애 ID>/incident.json    장애 한 건: incident_id, title, status, started_at, ended_at
+  <장애 ID>/records.jsonl    그 장애의 원천 데이터. 한 줄이 한 건
+  common/records.jsonl       런북처럼 여러 장애가 함께 쓰는 문서
+```
+
+`records.jsonl` 의 한 줄은 다음 필드를 가진다.
+
+| 필드 | 설명 |
+|---|---|
+| `source_type` | 출처 종류. `fact_schema.yaml` 의 `source_types` 중 하나 |
+| `source_ref` | 원문 위치. `<source_type>:<위치>` 형식이고 전체에서 겹치지 않는다. Fact의 근거가 이 값을 가리킨다 |
+| `occurred_at` | 원문이 가리키는 시각. 시간대가 붙은 ISO 8601. 런북처럼 시각이 없으면 `null` |
+| `content` | 원문. 로그 한 줄, 티켓 댓글 하나, 런북 한 항목처럼 근거로 가리킬 수 있는 단위로 쓴다 |
+
+수집할 때 정해지는 것은 다음과 같다.
+
+- **분할**: 원문이 `fact_schema.yaml` 의 `chunk_max_chars` 를 넘으면 줄 경계에서 나누고 `source_ref` 뒤에 `~1`, `~2` 를 붙인다.
+- **검색 토큰**: 형태소 분석(Kiwi)으로 명사, 수사, 용언 어간, 어근, 영문·한자, 숫자, 일련번호만 남긴다. 분석기가 쪼개는 용어는 `fact_schema.yaml` 의 `search_terms` 에 넣는다. 검색할 때도 같은 토큰화를 쓴다.
+- **임베딩**: Cohere `embed-v5.0-pro`, 1024차원. `EMBEDDING_API_KEY` 가 비어 있으면 임베딩만 건너뛰고 나머지는 저장한다.
+- **재수집**: 같은 데이터를 다시 수집해도 행이 늘지 않는다. 수집한 범위(장애 하나 또는 공통 문서) 안에서 원천 데이터에 없는 chunk는 지운다. 폴더째 없앤 장애는 지우지 않는다. `source_ref` 가 다른 범위에 이미 있으면 그 범위의 수집을 멈춘다.
+- **모델 변경**: `EMBEDDING_MODEL` 을 바꾸면 키를 넣은 채로 전체를 다시 수집한다. 행마다 모델 이름을 남기지 않으므로 일부만 다시 수집하면 서로 다른 모델의 임베딩이 섞인다.
+
 ## 원본의 위치
 
 같은 정의를 두 곳에 두지 않는다. 다른 곳은 원본을 따라간다.
@@ -99,7 +127,9 @@
 
 | 항목 | 정하는 시점 |
 |---|---|
-| 임베딩 모델과 차원. 정해지면 `chunks.embedding` 컬럼을 추가한다 | WBS 3.2 (기획서 오픈 이슈 #1에 따름) |
+| 검색 결과를 다시 정렬하는 리랭크(Cohere Rerank)를 쓸지 | WBS 3.9. 근거 보충 검색의 품질을 보고 정한다 |
+| 질의 임베딩에 쓸 모델. `embed-v5.0-fast` 는 `pro` 와 임베딩 공간이 같아 섞어 쓸 수 있다 | WBS 3.9 |
+| Fact가 생긴 뒤의 재수집. chunk가 지워지면 `fact_sources` 가 함께 지워지고, 원문이 바뀌면 `excerpt` 가 원문과 어긋난다. 재수집할 때 그 범위의 Fact를 다시 추출할지 정한다 | WBS 3.3 |
 | LLM 제공자와 모델 | WBS 3.3 (기획서 오픈 이슈 #1에 따름) |
 | 마스킹 규칙의 정의(이름별 패턴, 사전, 표시명)와 파일 위치. fixture의 표시명은 임시 값이다 | WBS 2.1, 3.7 |
 | 마스킹을 시연할 렌즈와 데이터. CS 렌즈는 내부 값이 입력에 없어 가릴 것이 거의 없다 | WBS 2.1 |

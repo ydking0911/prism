@@ -2,10 +2,12 @@
 
 from prism.infrastructure.db.base import Base
 from prism.infrastructure.db.chunk import ChunkRow
-from prism.infrastructure.db.engine import create_engine
+from prism.infrastructure.db.chunk_repository import SqlChunkRepository
+from prism.infrastructure.db.engine import create_engine, create_session_factory
 from prism.infrastructure.db.fact import FactRow
 from prism.infrastructure.db.fact_source import FactSourceRow
 from prism.infrastructure.db.incident import IncidentRow
+from prism.infrastructure.db.incident_repository import SqlIncidentRepository
 from prism.infrastructure.db.lens import LensRow
 
 __all__ = [
@@ -15,5 +17,8 @@ __all__ = [
     "FactSourceRow",
     "IncidentRow",
     "LensRow",
+    "SqlChunkRepository",
+    "SqlIncidentRepository",
     "create_engine",
+    "create_session_factory",
 ]
