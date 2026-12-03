@@ -82,4 +82,23 @@
 
 ## 실행 방법
 
-WBS 3.1(인프라) 작업에서 추가 예정.
+Docker만 있으면 된다. 저장소 루트에서 실행한다.
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up --build
+```
+
+API가 뜨면 `http://127.0.0.1:8000/api/health` 가 `{"status":"ok","contract_version":"0.0.1"}` 을 돌려준다. DB 마이그레이션은 API 컨테이너가 뜰 때 적용된다.
+
+| 할 일 | 명령 |
+|---|---|
+| 테스트 | `docker compose run --rm api pytest` |
+| 린트 | `docker compose run --rm api ruff check` |
+| 코드나 의존성을 바꾼 뒤 다시 띄우기 | `docker compose up --build` |
+| DB를 비우고 처음부터 | `docker compose down -v` |
+
+소스는 이미지에 복사되므로 코드를 바꾸면 이미지를 다시 빌드해야 반영된다. 의존성 추가와 마이그레이션 작성 방법은 [docs/CONVENTIONS.md](docs/CONVENTIONS.md) 3절과 6절에 있다.
