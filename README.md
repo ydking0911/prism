@@ -74,6 +74,10 @@
 | [docs/planning/PRISM_세부기획서_v0.3.md](docs/planning/PRISM_세부기획서_v0.3.md) | 배경, 설계, 의사결정 D1~D10과 트레이드오프 |
 | [docs/WBS.md](docs/WBS.md) | 작업 분해, 일정, 마일스톤, 컷 라인 |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | 작업 규칙, 실행 환경, DB·인터페이스·레이어 원칙 |
+| [docs/architecture.md](docs/architecture.md) | 구성 요소, 수집과 렌즈 실행 순서, 문장 처리 |
+| [docs/api-contract.md](docs/api-contract.md) | REST 엔드포인트, SSE 이벤트, Mock fixture 형식 |
+| [docs/db-schema.md](docs/db-schema.md) | 테이블 정의 |
+| [topic_packs/incident/](topic_packs/incident/) | 장애 대응 주제 팩: Fact 스키마, 렌즈 4종, Mock fixture |
 | [docs/adr/README.md](docs/adr/README.md) | 설계 결정 기록의 기준과 양식 |
 
 ## 실행 방법

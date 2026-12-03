@@ -1,0 +1,818 @@
+{
+  "contract_version": "0.0.1",
+  "incident_id": "INC-0123",
+  "lens_ids": [
+    "dev_rca",
+    "ops_action",
+    "cs_customer_reply",
+    "exec_brief"
+  ],
+  "events": [
+    {
+      "at_ms": 100,
+      "event": "stage",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 1,
+        "stage": "retrieve",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 180,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 1,
+        "stage": "retrieve",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 250,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 1,
+        "stage": "retrieve",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 320,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 1,
+        "stage": "retrieve",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 600,
+      "event": "stage",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 2,
+        "stage": "retrieve",
+        "status": "completed",
+        "fact_ids": [
+          "F-INC0123-03",
+          "F-INC0123-04",
+          "F-INC0123-05",
+          "F-INC0123-06",
+          "F-INC0123-07",
+          "F-INC0123-08",
+          "F-INC0123-12"
+        ],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 680,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 2,
+        "stage": "retrieve",
+        "status": "completed",
+        "fact_ids": [
+          "F-INC0123-01",
+          "F-INC0123-07",
+          "F-INC0123-09",
+          "F-INC0123-10"
+        ],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 700,
+      "event": "stage",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 3,
+        "stage": "render",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 750,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 2,
+        "stage": "retrieve",
+        "status": "completed",
+        "fact_ids": [
+          "F-INC0123-03",
+          "F-INC0123-06",
+          "F-INC0123-07",
+          "F-INC0123-08",
+          "F-INC0123-09",
+          "F-INC0123-12",
+          "F-INC0123-13"
+        ],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 780,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 3,
+        "stage": "render",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 820,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 2,
+        "stage": "retrieve",
+        "status": "completed",
+        "fact_ids": [
+          "F-INC0123-03",
+          "F-INC0123-07",
+          "F-INC0123-09"
+        ],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 850,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 3,
+        "stage": "render",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 920,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 3,
+        "stage": "render",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 1080,
+      "event": "sentence",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 4,
+        "sentence": {
+          "sentence_id": "cs_customer_reply:greeting:0",
+          "section": "greeting",
+          "order": 0,
+          "kind": "template",
+          "origin": "initial",
+          "text": "안녕하세요, 고객님.",
+          "citations": [],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 1600,
+      "event": "sentence",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 4,
+        "sentence": {
+          "sentence_id": "dev_rca:summary:0",
+          "section": "summary",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "14:02부터 14:41까지 로그인 API 요청의 18%가 5xx로 실패했습니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-07",
+              "value_keys": [
+                "start",
+                "end",
+                "error_rate",
+                "error_class"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 1750,
+      "event": "sentence",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 4,
+        "sentence": {
+          "sentence_id": "ops_action:current_status:0",
+          "section": "current_status",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "로그인 서비스는 14:41에 정상으로 복구됐습니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-09",
+              "value_keys": [
+                "as_of"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 1820,
+      "event": "sentence",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 4,
+        "sentence": {
+          "sentence_id": "exec_brief:impact:0",
+          "section": "impact",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "로그인 장애 39분, 영향 18%.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-07",
+              "value_keys": [
+                "duration",
+                "error_rate"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 1980,
+      "event": "sentence",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 5,
+        "sentence": {
+          "sentence_id": "cs_customer_reply:symptom_explanation:0",
+          "section": "symptom_explanation",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "14:02부터 14:41까지 일부 고객님의 로그인이 원활하지 않았습니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-07",
+              "value_keys": [
+                "start",
+                "end"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 2500,
+      "event": "sentence",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 5,
+        "sentence": {
+          "sentence_id": "dev_rca:cause_candidates:0",
+          "section": "cause_candidates",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "13:58에 배포된 v2.3.1의 세션 토큰 검증 변경이 원인 후보입니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-03",
+              "value_keys": [
+                "deployed_at",
+                "version"
+              ]
+            },
+            {
+              "fact_id": "F-INC0123-04",
+              "value_keys": []
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 2650,
+      "event": "sentence",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 5,
+        "sentence": {
+          "sentence_id": "ops_action:checklist:0",
+          "section": "checklist",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "v2.3.0로 롤백 (14:36 완료, 담당 홍길동)",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-06",
+              "value_keys": [
+                "version",
+                "at",
+                "owner"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 2720,
+      "event": "sentence",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 5,
+        "sentence": {
+          "sentence_id": "exec_brief:status:0",
+          "section": "status",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "14:41 복구 완료, 원인은 [담당자]의 v2.3.1 배포입니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-09",
+              "value_keys": [
+                "as_of"
+              ]
+            },
+            {
+              "fact_id": "F-INC0123-03",
+              "value_keys": [
+                "author",
+                "version"
+              ]
+            }
+          ],
+          "masked_count": 1
+        }
+      }
+    },
+    {
+      "at_ms": 2880,
+      "event": "sentence",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 6,
+        "sentence": {
+          "sentence_id": "cs_customer_reply:symptom_explanation:1",
+          "section": "symptom_explanation",
+          "order": 1,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "현재는 정상적으로 이용하실 수 있습니다.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-09",
+              "value_keys": []
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 2920,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 6,
+        "stage": "render",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 3020,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 7,
+        "stage": "verify",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 3170,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 8,
+        "stage": "verify",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": 0
+      }
+    },
+    {
+      "at_ms": 3270,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 9,
+        "stage": "supplement",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [
+          "sla"
+        ],
+        "requested_fact_types": [
+          "sla"
+        ],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 3550,
+      "event": "sentence",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 6,
+        "sentence": {
+          "sentence_id": "ops_action:checklist:1",
+          "section": "checklist",
+          "order": 1,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "세션 캐시 비우기 (14:39 완료)",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-08",
+              "value_keys": [
+                "at"
+              ]
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 3780,
+      "event": "sentence",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 7,
+        "sentence": {
+          "sentence_id": "cs_customer_reply:workaround:0",
+          "section": "workaround",
+          "order": 0,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "로그인이 계속 되지 않으면 앱을 완전히 종료한 뒤 다시 실행해 주세요.",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-10",
+              "value_keys": []
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 4080,
+      "event": "sentence",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 8,
+        "sentence": {
+          "sentence_id": "cs_customer_reply:apology:0",
+          "section": "apology",
+          "order": 0,
+          "kind": "template",
+          "origin": "initial",
+          "text": "이용에 불편을 드려 죄송합니다.",
+          "citations": [],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 4170,
+      "event": "stage",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 10,
+        "stage": "supplement",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 4280,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 9,
+        "stage": "render",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 4320,
+      "event": "verdict",
+      "data": {
+        "lens_id": "exec_brief",
+        "seq": 11,
+        "status": "warn",
+        "unfilled_sections": [
+          "sla"
+        ],
+        "metrics": {
+          "sentence_count": 2,
+          "template_count": 0,
+          "blocked_count": 0,
+          "dropped_count": 0,
+          "masked_count": 1,
+          "grounded_rate": 1.0,
+          "input_fact_count": 3,
+          "first_sentence_ms": 1820,
+          "elapsed_ms": 4320
+        }
+      }
+    },
+    {
+      "at_ms": 4380,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 10,
+        "stage": "verify",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 4450,
+      "event": "sentence",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 7,
+        "sentence": {
+          "sentence_id": "ops_action:checklist:2",
+          "section": "checklist",
+          "order": 2,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "로그인 성공률이 정상 범위인지 확인",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-13",
+              "value_keys": []
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 4530,
+      "event": "stage",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 11,
+        "stage": "verify",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": 0
+      }
+    },
+    {
+      "at_ms": 4680,
+      "event": "verdict",
+      "data": {
+        "lens_id": "cs_customer_reply",
+        "seq": 12,
+        "status": "pass",
+        "unfilled_sections": [],
+        "metrics": {
+          "sentence_count": 3,
+          "template_count": 2,
+          "blocked_count": 0,
+          "dropped_count": 0,
+          "masked_count": 0,
+          "grounded_rate": 1.0,
+          "input_fact_count": 4,
+          "first_sentence_ms": 1980,
+          "elapsed_ms": 4680
+        }
+      }
+    },
+    {
+      "at_ms": 5000,
+      "event": "error",
+      "data": {
+        "lens_id": "dev_rca",
+        "seq": 6,
+        "code": "LLM_TIMEOUT",
+        "message": "LLM 응답 시간이 초과됐습니다."
+      }
+    },
+    {
+      "at_ms": 5350,
+      "event": "sentence",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 8,
+        "sentence": {
+          "sentence_id": "ops_action:checklist:3",
+          "section": "checklist",
+          "order": 3,
+          "kind": "generated",
+          "origin": "initial",
+          "text": "하위 호환 테스트 추가 (예정)",
+          "citations": [
+            {
+              "fact_id": "F-INC0123-12",
+              "value_keys": []
+            }
+          ],
+          "masked_count": 0
+        }
+      }
+    },
+    {
+      "at_ms": 5550,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 9,
+        "stage": "render",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 5650,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 10,
+        "stage": "verify",
+        "status": "started",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": null
+      }
+    },
+    {
+      "at_ms": 6900,
+      "event": "stage",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 11,
+        "stage": "verify",
+        "status": "completed",
+        "fact_ids": [],
+        "new_facts": [],
+        "target_sections": [],
+        "requested_fact_types": [],
+        "retried_count": 1
+      }
+    },
+    {
+      "at_ms": 7050,
+      "event": "verdict",
+      "data": {
+        "lens_id": "ops_action",
+        "seq": 12,
+        "status": "warn",
+        "unfilled_sections": [],
+        "metrics": {
+          "sentence_count": 5,
+          "template_count": 0,
+          "blocked_count": 1,
+          "dropped_count": 1,
+          "masked_count": 0,
+          "grounded_rate": 0.833,
+          "input_fact_count": 7,
+          "first_sentence_ms": 1750,
+          "elapsed_ms": 7050
+        }
+      }
+    },
+    {
+      "at_ms": 7150,
+      "event": "done",
+      "data": {
+        "lens_id": null,
+        "seq": null,
+        "incident_id": "INC-0123",
+        "elapsed_ms": 7150
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "topic_pack": "incident",
+  "visibility_levels": [
+    "public",
+    "cs",
+    "internal"
+  ],
+  "source_types": [
+    "log",
+    "alert",
+    "deploy",
+    "commit",
+    "ticket",
+    "runbook",
+    "voc"
+  ],
+  "fact_types": [
+    {
+      "type": "symptom",
+      "description": "사용자나 모니터링에서 관찰된 증상. first_seen은 증상이 처음 관찰된 시각이고 장애 시작 시각은 impact_scope.start다",
+      "visibility": "public"
+    },
+    {
+      "type": "customer_report",
+      "description": "고객 문의로 접수된 내용",
+      "visibility": "cs"
+    },
+    {
+      "type": "impact_scope",
+      "description": "영향 범위와 장애 구간. 장애의 시작, 종료, 지속 시간은 이 유형의 값만 쓴다",
+      "visibility": "public"
+    },
+    {
+      "type": "status",
+      "description": "현재 서비스 상태",
+      "visibility": "public"
+    },
+    {
+      "type": "eta",
+      "description": "복구 예상 시각",
+      "visibility": "public"
+    },
+    {
+      "type": "workaround",
+      "description": "고객이 직접 할 수 있는 임시 해결 방법",
+      "visibility": "public"
+    },
+    {
+      "type": "change",
+      "description": "배포, 설정 변경 등 장애 전후의 변경 이력",
+      "visibility": "internal"
+    },
+    {
+      "type": "root_cause",
+      "description": "원인 또는 원인 후보",
+      "visibility": "internal"
+    },
+    {
+      "type": "evidence",
+      "description": "원인을 뒷받침하는 로그나 지표. first_at은 해당 로그가 처음 기록된 시각이다",
+      "visibility": "internal"
+    },
+    {
+      "type": "action",
+      "description": "이미 수행한 조치",
+      "visibility": "internal"
+    },
+    {
+      "type": "runbook_step",
+      "description": "런북이 권하는 조치 단계 중 아직 하지 않은 것",
+      "visibility": "internal"
+    },
+    {
+      "type": "follow_up",
+      "description": "남아 있는 후속 작업",
+      "visibility": "internal"
+    },
+    {
+      "type": "sla",
+      "description": "SLA에 미친 영향. 이번 장애의 중단 시간은 impact_scope.duration을 쓴다",
+      "visibility": "internal"
+    }
+  ],
+  "masking_rules": [
+    {
+      "rule": "employee_name",
+      "label": "담당자"
+    },
+    {
+      "rule": "internal_host",
+      "label": "내부 서버"
+    },
+    {
+      "rule": "ip",
+      "label": "IP 주소"
+    },
+    {
+      "rule": "code_path",
+      "label": "코드 경로"
+    },
+    {
+      "rule": "vendor_name",
+      "label": "협력사"
+    }
+  ]
+}

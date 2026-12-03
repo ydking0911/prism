@@ -1,0 +1,367 @@
+{
+  "items": [
+    {
+      "lens_id": "dev_rca",
+      "name": "개발자 원인 분석",
+      "topic_pack": "incident",
+      "is_default": true,
+      "sort_order": 1,
+      "origin": "pack",
+      "axes": {
+        "who": "developer",
+        "why": "root_cause_analysis",
+        "when": "during_incident",
+        "how": {
+          "channel": "jira",
+          "format": "comment",
+          "max_chars": 800,
+          "tone": "간결한 기술 문체. 식별자는 그대로 쓴다."
+        }
+      },
+      "retrieval": {
+        "source_weights": {
+          "log": 1.5,
+          "commit": 1.5,
+          "deploy": 1.3,
+          "alert": 1.0,
+          "ticket": 1.0,
+          "runbook": 0.5,
+          "voc": 0.2
+        },
+        "hard_filters": {
+          "max_visibility": "internal"
+        },
+        "time_window_hours": 24,
+        "top_k": 8
+      },
+      "facts": {
+        "include_types": [
+          "impact_scope",
+          "change",
+          "root_cause",
+          "evidence",
+          "action",
+          "follow_up"
+        ]
+      },
+      "masking": [],
+      "output_schema": [
+        {
+          "section": "summary",
+          "title": "요약",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "impact_scope"
+          ],
+          "max_sentences": 2
+        },
+        {
+          "section": "cause_candidates",
+          "title": "원인 후보",
+          "kind": "generated",
+          "text": null,
+          "format": "bullets",
+          "required": true,
+          "fact_types": [
+            "root_cause",
+            "change"
+          ],
+          "max_sentences": 3
+        },
+        {
+          "section": "evidence",
+          "title": "근거",
+          "kind": "generated",
+          "text": null,
+          "format": "bullets",
+          "required": true,
+          "fact_types": [
+            "evidence"
+          ],
+          "max_sentences": 3
+        },
+        {
+          "section": "actions",
+          "title": "조치와 후속 작업",
+          "kind": "generated",
+          "text": null,
+          "format": "bullets",
+          "required": false,
+          "fact_types": [
+            "action",
+            "follow_up"
+          ],
+          "max_sentences": 3
+        }
+      ]
+    },
+    {
+      "lens_id": "ops_action",
+      "name": "운영자 조치 체크리스트",
+      "topic_pack": "incident",
+      "is_default": true,
+      "sort_order": 2,
+      "origin": "pack",
+      "axes": {
+        "who": "operator",
+        "why": "action",
+        "when": "during_incident",
+        "how": {
+          "channel": "wiki",
+          "format": "checklist",
+          "max_chars": 600,
+          "tone": "짧은 명사형 항목. 누가 언제 했는지 드러나게 쓴다."
+        }
+      },
+      "retrieval": {
+        "source_weights": {
+          "runbook": 1.5,
+          "ticket": 1.3,
+          "alert": 1.0,
+          "deploy": 1.0,
+          "log": 0.8,
+          "commit": 0.3,
+          "voc": 0.2
+        },
+        "hard_filters": {
+          "max_visibility": "internal"
+        },
+        "time_window_hours": 24,
+        "top_k": 8
+      },
+      "facts": {
+        "include_types": [
+          "impact_scope",
+          "status",
+          "action",
+          "runbook_step",
+          "follow_up",
+          "change"
+        ]
+      },
+      "masking": [],
+      "output_schema": [
+        {
+          "section": "current_status",
+          "title": "현재 상태",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "status",
+            "impact_scope"
+          ],
+          "max_sentences": 2
+        },
+        {
+          "section": "checklist",
+          "title": "조치 체크리스트",
+          "kind": "generated",
+          "text": null,
+          "format": "checklist",
+          "required": true,
+          "fact_types": [
+            "action",
+            "runbook_step",
+            "follow_up"
+          ],
+          "max_sentences": 6
+        }
+      ]
+    },
+    {
+      "lens_id": "cs_customer_reply",
+      "name": "CS 고객 응대 스크립트",
+      "topic_pack": "incident",
+      "is_default": true,
+      "sort_order": 3,
+      "origin": "pack",
+      "axes": {
+        "who": "cs_agent",
+        "why": "customer_response",
+        "when": "during_incident",
+        "how": {
+          "channel": "chat",
+          "format": "script",
+          "max_chars": 400,
+          "tone": "공손한 말투. 기술 용어를 쓰지 않는다."
+        }
+      },
+      "retrieval": {
+        "source_weights": {
+          "voc": 1.5,
+          "runbook": 0.8,
+          "ticket": 0.5,
+          "alert": 0.3,
+          "log": 0.2,
+          "deploy": 0.0,
+          "commit": 0.0
+        },
+        "hard_filters": {
+          "max_visibility": "cs"
+        },
+        "time_window_hours": 24,
+        "top_k": 8
+      },
+      "facts": {
+        "include_types": [
+          "symptom",
+          "impact_scope",
+          "status",
+          "eta",
+          "workaround"
+        ]
+      },
+      "masking": [
+        "internal_host",
+        "ip",
+        "employee_name",
+        "code_path",
+        "vendor_name"
+      ],
+      "output_schema": [
+        {
+          "section": "greeting",
+          "title": "인사",
+          "kind": "template",
+          "text": "안녕하세요, 고객님.",
+          "format": null,
+          "required": false,
+          "fact_types": [],
+          "max_sentences": null
+        },
+        {
+          "section": "symptom_explanation",
+          "title": "상황 안내",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "symptom",
+            "impact_scope",
+            "status",
+            "eta"
+          ],
+          "max_sentences": 3
+        },
+        {
+          "section": "workaround",
+          "title": "해결 방법",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": false,
+          "fact_types": [
+            "workaround"
+          ],
+          "max_sentences": 2
+        },
+        {
+          "section": "apology",
+          "title": "사과",
+          "kind": "template",
+          "text": "이용에 불편을 드려 죄송합니다.",
+          "format": null,
+          "required": false,
+          "fact_types": [],
+          "max_sentences": null
+        }
+      ]
+    },
+    {
+      "lens_id": "exec_brief",
+      "name": "경영진 보고",
+      "topic_pack": "incident",
+      "is_default": true,
+      "sort_order": 4,
+      "origin": "pack",
+      "axes": {
+        "who": "executive",
+        "why": "report",
+        "when": "during_incident",
+        "how": {
+          "channel": "slack",
+          "format": "brief",
+          "max_chars": 200,
+          "tone": "한 줄에 결론 하나. 수식어를 쓰지 않는다."
+        }
+      },
+      "retrieval": {
+        "source_weights": {
+          "ticket": 1.5,
+          "alert": 1.2,
+          "voc": 1.0,
+          "deploy": 0.8,
+          "runbook": 0.5,
+          "log": 0.3,
+          "commit": 0.2
+        },
+        "hard_filters": {
+          "max_visibility": "internal"
+        },
+        "time_window_hours": 24,
+        "top_k": 6
+      },
+      "facts": {
+        "include_types": [
+          "impact_scope",
+          "sla",
+          "status",
+          "eta",
+          "change"
+        ]
+      },
+      "masking": [
+        "employee_name",
+        "internal_host",
+        "ip",
+        "code_path"
+      ],
+      "output_schema": [
+        {
+          "section": "impact",
+          "title": "영향",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "impact_scope"
+          ],
+          "max_sentences": 1
+        },
+        {
+          "section": "sla",
+          "title": "SLA",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "sla"
+          ],
+          "max_sentences": 1
+        },
+        {
+          "section": "status",
+          "title": "상태",
+          "kind": "generated",
+          "text": null,
+          "format": "paragraph",
+          "required": true,
+          "fact_types": [
+            "status",
+            "eta",
+            "change"
+          ],
+          "max_sentences": 1
+        }
+      ]
+    }
+  ]
+}
