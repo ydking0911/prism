@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, prod]
+  push:
+    branches: [dev, prod]
+  workflow_dispatch:
+
+# 같은 브랜치에 새 커밋이 오면 앞선 실행은 멈춘다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: 백엔드 린트와 테스트
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 개발 PC와 같은 방법으로 띄운다 (docs/CONVENTIONS.md 3절). 외부 API 키는 비어 있다.
+      - name: .env 만들기
+        run: cp .env.example .env
+
+      - name: 이미지 빌드
+        run: docker compose build
+
+      - name: 린트
+        run: docker compose run --rm -T api ruff check
+
+      - name: 포맷 확인
+        run: docker compose run --rm -T api ruff format --check
+
+      - name: 테스트
+        run: docker compose run --rm -T api pytest
+
+      - name: 전체를 띄워 health 확인
+        run: |
+          docker compose up -d
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "health 응답이 없다" >&2
+          exit 1
+
+      - name: 실패하면 컨테이너 로그 남기기
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: 정리
+        if: always()
+        run: docker compose down -v
