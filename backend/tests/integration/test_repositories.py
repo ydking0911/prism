@@ -8,12 +8,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from prism.domain.chunk import EMBEDDING_DIMENSIONS, Chunk
+from prism.domain.fact import Conflict, Fact, FactSource, FactValue
 from prism.domain.incident import Incident
 from prism.infrastructure.config import load_settings
 from prism.infrastructure.db import (
     ChunkRow,
+    FactRow,
+    FactSourceRow,
     IncidentRow,
     SqlChunkRepository,
+    SqlFactRepository,
     SqlIncidentRepository,
     create_engine,
 )
@@ -201,3 +205,183 @@ async def test_임베딩으로_가까운_chunk를_찾는다(session: AsyncSessio
     )
 
     assert nearest.all() == [f"{_REF_PREFIX}near", f"{_REF_PREFIX}far"]
+
+
+async def test_장애의_chunk와_공통_문서를_시각_순서로_돌려준다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    await _save_incident(session, incident_id=_OTHER_INCIDENT_ID)
+    repository = SqlChunkRepository(session)
+    await repository.replace_scope(
+        _OTHER_INCIDENT_ID, [_chunk("other", incident_id=_OTHER_INCIDENT_ID)]
+    )
+    await repository.replace_scope(_INCIDENT_ID, [_chunk("b", "나중 원문"), _chunk("a")])
+
+    listed = await repository.list_for_incident(_INCIDENT_ID)
+
+    mine = [record for record in listed if record.source_ref.startswith(_REF_PREFIX)]
+    assert [(record.source_ref, record.content) for record in mine] == [
+        (f"{_REF_PREFIX}a", "원문"),
+        (f"{_REF_PREFIX}b", "나중 원문"),
+    ]
+    assert all(record.source_type == "log" and record.occurred_at == _AT for record in mine)
+
+
+def _fact(number: int, *refs: str, incident_id: str = _INCIDENT_ID, **overrides: object) -> Fact:
+    fields: dict[str, object] = {
+        "fact_id": f"F-TESTREPO-{number:02d}",
+        "incident_id": incident_id,
+        "type": "impact_scope",
+        "statement": "로그인 요청 일부가 실패함",
+        "visibility": "public",
+        "values": {},
+        "sources": tuple(FactSource(f"{_REF_PREFIX}{ref}", "원문") for ref in refs),
+        "confidence": 0.9,
+    }
+    return Fact(**(fields | overrides))  # type: ignore[arg-type]
+
+
+async def _fact_rows(session: AsyncSession) -> dict[str, FactRow]:
+    session.expire_all()
+    found = await session.scalars(select(FactRow).where(FactRow.fact_id.like("F-TESTREPO-%")))
+    return {row.fact_id: row for row in found}
+
+
+async def _excerpts(session: AsyncSession) -> list[tuple[str, str, str]]:
+    found = await session.execute(
+        select(FactSourceRow.fact_id, ChunkRow.source_ref, FactSourceRow.excerpt)
+        .join(ChunkRow, ChunkRow.id == FactSourceRow.chunk_id)
+        .where(FactSourceRow.fact_id.like("F-TESTREPO-%"))
+        .order_by(FactSourceRow.fact_id, ChunkRow.source_ref)
+    )
+    return [(row.fact_id, row.source_ref.removeprefix(_REF_PREFIX), row.excerpt) for row in found]
+
+
+async def test_Fact를_값과_충돌과_근거까지_저장한다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    chunks = SqlChunkRepository(session)
+    await chunks.replace_scope(None, [_chunk("common", incident_id=None)])
+    await chunks.replace_scope(_INCIDENT_ID, [_chunk("log"), _chunk("ticket")])
+    fact = _fact(
+        1,
+        "log",
+        "common",
+        values={
+            "start": FactValue("2026-12-01T14:02:00+09:00", "time", None, "public"),
+            "error_rate": FactValue(0.18, "percent", None, "internal"),
+        },
+        conflicts=(
+            Conflict(
+                "start",
+                "2026-12-01T14:05:00+09:00",
+                f"{_REF_PREFIX}ticket",
+                "14:05부터",
+                f"{_REF_PREFIX}log",
+            ),
+        ),
+        related_fact_ids=("F-TESTREPO-02",),
+    )
+
+    removed = await SqlFactRepository(session).replace_incident(
+        _INCIDENT_ID, [fact, _fact(2, "log")]
+    )
+
+    row = (await _fact_rows(session))["F-TESTREPO-01"]
+    assert removed == 0
+    assert (row.incident_id, row.type, row.visibility) == (_INCIDENT_ID, "impact_scope", "public")
+    assert row.fact_values == {
+        "start": {
+            "v": "2026-12-01T14:02:00+09:00",
+            "kind": "time",
+            "unit": None,
+            "visibility": "public",
+        },
+        "error_rate": {"v": 0.18, "kind": "percent", "unit": None, "visibility": "internal"},
+    }
+    assert row.conflicts == [
+        {
+            "key": "start",
+            "v": "2026-12-01T14:05:00+09:00",
+            "source_ref": f"{_REF_PREFIX}ticket",
+            "excerpt": "14:05부터",
+            "adopted_source_ref": f"{_REF_PREFIX}log",
+            "resolved_by": "source_priority",
+        }
+    ]
+    assert row.confidence == pytest.approx(0.9)
+    assert row.related_fact_ids == ["F-TESTREPO-02"]
+    assert await _excerpts(session) == [
+        ("F-TESTREPO-01", "common", "원문"),
+        ("F-TESTREPO-01", "log", "원문"),
+        ("F-TESTREPO-02", "log", "원문"),
+    ]
+
+
+async def test_다시_추출하면_그_장애의_Fact만_통째로_바꾼다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    await _save_incident(session, incident_id=_OTHER_INCIDENT_ID)
+    chunks = SqlChunkRepository(session)
+    await chunks.replace_scope(_INCIDENT_ID, [_chunk("log")])
+    await chunks.replace_scope(
+        _OTHER_INCIDENT_ID, [_chunk("other", incident_id=_OTHER_INCIDENT_ID)]
+    )
+    repository = SqlFactRepository(session)
+    await repository.replace_incident(_INCIDENT_ID, [_fact(1, "log"), _fact(2, "log")])
+    await repository.replace_incident(
+        _OTHER_INCIDENT_ID, [_fact(9, "other", incident_id=_OTHER_INCIDENT_ID)]
+    )
+
+    removed = await repository.replace_incident(_INCIDENT_ID, [_fact(3, "log")])
+
+    assert removed == 2
+    assert sorted(await _fact_rows(session)) == ["F-TESTREPO-03", "F-TESTREPO-09"]
+    assert await _excerpts(session) == [
+        ("F-TESTREPO-03", "log", "원문"),
+        ("F-TESTREPO-09", "other", "원문"),
+    ]
+
+
+async def test_빈_목록을_주면_그_장애의_Fact를_비운다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    await SqlChunkRepository(session).replace_scope(_INCIDENT_ID, [_chunk("log")])
+    repository = SqlFactRepository(session)
+    await repository.replace_incident(_INCIDENT_ID, [_fact(1, "log")])
+
+    removed = await repository.replace_incident(_INCIDENT_ID, [])
+
+    assert removed == 1
+    assert await _fact_rows(session) == {}
+
+
+async def test_근거의_chunk가_없으면_기존_Fact를_지우지_않고_멈춘다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    await _save_incident(session, incident_id=_OTHER_INCIDENT_ID)
+    chunks = SqlChunkRepository(session)
+    await chunks.replace_scope(_INCIDENT_ID, [_chunk("log")])
+    await chunks.replace_scope(
+        _OTHER_INCIDENT_ID, [_chunk("other", incident_id=_OTHER_INCIDENT_ID)]
+    )
+    repository = SqlFactRepository(session)
+    await repository.replace_incident(_INCIDENT_ID, [_fact(1, "log")])
+
+    with pytest.raises(ValueError, match=f"{_REF_PREFIX}missing"):
+        await repository.replace_incident(_INCIDENT_ID, [_fact(2, "missing")])
+    # 다른 장애의 chunk는 근거로 쓸 수 없다.
+    with pytest.raises(ValueError, match=f"{_REF_PREFIX}other"):
+        await repository.replace_incident(_INCIDENT_ID, [_fact(2, "other")])
+    with pytest.raises(ValueError, match="F-TESTREPO-02"):
+        await repository.replace_incident(
+            _INCIDENT_ID, [_fact(2, "log", incident_id=_OTHER_INCIDENT_ID)]
+        )
+
+    assert sorted(await _fact_rows(session)) == ["F-TESTREPO-01"]
+
+
+async def test_chunk가_지워지면_그_근거_연결도_지워진다(session: AsyncSession) -> None:
+    await _save_incident(session)
+    chunks = SqlChunkRepository(session)
+    await chunks.replace_scope(_INCIDENT_ID, [_chunk("log"), _chunk("ticket")])
+    await SqlFactRepository(session).replace_incident(_INCIDENT_ID, [_fact(1, "log", "ticket")])
+
+    await chunks.replace_scope(_INCIDENT_ID, [_chunk("log")])
+
+    assert await _excerpts(session) == [("F-TESTREPO-01", "log", "원문")]

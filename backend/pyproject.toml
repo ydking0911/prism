@@ -6,6 +6,7 @@ description = "PRISM 백엔드"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.14",
+    "anthropic>=1.0",
     "asyncpg>=0.30",
     "fastapi>=0.115",
     "httpx2>=1.0",
@@ -19,6 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
+prism-extract = "prism.interfaces.cli.extract:main"
 prism-ingest = "prism.interfaces.cli.ingest:main"
 
 [dependency-groups]
@@ -75,6 +77,7 @@ type = "forbidden"
 source_modules = ["prism.domain"]
 forbidden_modules = [
     "alembic",
+    "anthropic",
     "asyncpg",
     "fastapi",
     "httpx2",

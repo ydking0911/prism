@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = Field(min_length=1)
     embedding_api_key: SecretStr
     embedding_model: str = Field(min_length=1)
+    llm_api_key: SecretStr
+    llm_model: str = Field(min_length=1)
 
 
 def load_settings() -> Settings:

@@ -29,6 +29,8 @@ services:
       # 비워 둘 수 있다. 키 자체가 없으면 멈춘다.
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY?}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:?}
+      LLM_API_KEY: ${LLM_API_KEY?}
+      LLM_MODEL: ${LLM_MODEL:?}
     depends_on:
       db:
         condition: service_healthy
