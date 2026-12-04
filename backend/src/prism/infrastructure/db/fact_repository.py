@@ -1,7 +1,7 @@
 from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from prism.domain.fact import Fact
+from prism.domain.fact import Conflict, Fact, FactSource, FactValue
 from prism.infrastructure.db.chunk import ChunkRow
 from prism.infrastructure.db.fact import FactRow
 from prism.infrastructure.db.fact_source import FactSourceRow
@@ -71,6 +71,40 @@ class SqlFactRepository:
         )
         return deleted.rowcount
 
+    async def list_for_incident(self, incident_id: str) -> list[Fact]:
+        rows = (
+            await self._session.scalars(
+                select(FactRow).where(FactRow.incident_id == incident_id).order_by(FactRow.fact_id)
+            )
+        ).all()
+        found = await self._session.execute(
+            select(FactSourceRow.fact_id, ChunkRow.source_ref, FactSourceRow.excerpt)
+            .join(FactRow, FactRow.fact_id == FactSourceRow.fact_id)
+            .join(ChunkRow, ChunkRow.id == FactSourceRow.chunk_id)
+            .where(FactRow.incident_id == incident_id)
+            .order_by(FactSourceRow.id)
+        )
+        sources: dict[str, list[FactSource]] = {}
+        for source in found:
+            sources.setdefault(source.fact_id, []).append(
+                FactSource(source.source_ref, source.excerpt)
+            )
+
+        # chunk가 지워지면 근거 연결도 지워진다. 근거가 없는 Fact는 문서에 쓸 수 없다.
+        orphans = [row.fact_id for row in rows if row.fact_id not in sources]
+        if orphans:
+            raise ValueError(
+                f"{incident_id}: 근거가 남지 않은 Fact가 있다: {', '.join(orphans)}. "
+                "그 장애의 Fact를 다시 추출한다"
+            )
+        try:
+            return [_to_fact(row, tuple(sources[row.fact_id])) for row in rows]
+        except ValueError as error:
+            # 근거 일부가 지워져 확정값의 출처가 사라진 경우다.
+            raise ValueError(
+                f"{incident_id}: 저장된 Fact가 깨졌다 ({error}). 그 장애의 Fact를 다시 추출한다"
+            ) from error
+
     async def _chunk_ids(self, incident_id: str, facts: list[Fact]) -> dict[str, int]:
         """근거의 source_ref 를 chunk ID로 바꾼다. 그 장애와 공통 문서의 chunk만 인정한다."""
         wrong = sorted({fact.fact_id for fact in facts if fact.incident_id != incident_id})
@@ -90,3 +124,23 @@ class SqlFactRepository:
         if missing:
             raise ValueError(f"chunk가 없는 source_ref 다: {', '.join(missing)}")
         return found
+
+
+def _to_fact(row: FactRow, sources: tuple[FactSource, ...]) -> Fact:
+    return Fact(
+        fact_id=row.fact_id,
+        incident_id=row.incident_id,
+        type=row.type,
+        statement=row.statement,
+        visibility=row.visibility,
+        values={
+            key: FactValue(
+                v=value["v"], kind=value["kind"], unit=value["unit"], visibility=value["visibility"]
+            )
+            for key, value in row.fact_values.items()
+        },
+        sources=sources,
+        conflicts=tuple(Conflict(**conflict) for conflict in row.conflicts),
+        confidence=row.confidence,
+        related_fact_ids=tuple(row.related_fact_ids),
+    )

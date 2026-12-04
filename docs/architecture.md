@@ -11,7 +11,7 @@
 | 주제 팩 | `topic_packs/<이름>/` | Fact 스키마, 렌즈 정의, 원천 데이터, Mock fixture. 팩을 바꾸면 다른 업무에 적용된다 |
 | 수집 | `application/ingest_records.py`, `extract_facts.py` | 원천 데이터를 chunk로 나누고, Fact를 추출하고, 공개 등급을 붙이고, 출처 충돌을 기록 |
 | Fact Ledger | `facts`, `fact_sources` 테이블 | 확정된 사실의 저장소. 모든 렌즈가 여기서만 사실을 가져온다 |
-| 렌즈 파이프라인 | `application/run_lenses.py`, `render_lens.py`, `supplement_evidence.py` | 렌즈별로 사실을 고르고 문장을 만들어 검사한 뒤 내보낸다. 렌즈끼리는 병렬 |
+| 렌즈 파이프라인 | `application/select_lens_facts.py`, `run_lenses.py`, `render_lens.py`, `supplement_evidence.py` | 렌즈별로 사실을 고르고 문장을 만들어 검사한 뒤 내보낸다. 렌즈끼리는 병렬 |
 | LLM 게이트웨이 | `infrastructure/llm/` | LLM 호출이 지나는 유일한 경로 |
 | API | `interfaces/http/`, `interfaces/sse/` | REST와 SSE |
 | 화면 | `frontend/` (WBS 4.1에서 추가) | Multi-Lens View, Fact Trace, Lens Studio, Mock 재생 |
@@ -45,12 +45,36 @@ LLM은 "어느 원문이 어떤 값을 말했는지"만 뽑는다. 장애 하나
 
 | 단계 | 하는 일 |
 |---|---|
-| retrieve | Ledger에서 이 장애의 Fact 중 `facts.include_types` 에 있고 `retrieval.hard_filters.max_visibility` 이하인 것을 모두 고른다. 등급이 맞지 않는 값은 Fact에서 떼어 낸다. 검색은 하지 않는다 |
+| retrieve | Ledger에서 이 장애의 Fact 중 `facts.include_types` 에 있고 `retrieval.hard_filters.max_visibility` 이하인 것을 모두 고른다. 등급이 맞지 않는 값은 Fact에서 떼어 낸다. 검색은 하지 않는다. 아래 "사실 선택"을 따른다 |
 | render | 출력 스키마의 섹션 순서대로 문장을 만든다. `template` 섹션은 고정 문구를 그대로 쓴다. 문장마다 아래 "문장 처리"를 거친다 |
 | verify | 검사에 실패한 문장을 모아 한 번 다시 요청한다. 다시 실패하면 버린다 |
 | supplement | 필수 섹션이 비어 있을 때만 돈다. 아래 "근거 보충"을 따른다 |
 
 마지막에 `verdict` 로 판정과 지표를 보낸다.
+
+### 사실 선택
+
+렌즈 하나의 렌더러 입력을 정하는 규칙이다. 장애의 Ledger를 한 번 읽어 렌즈마다 적용한다.
+
+- **고르는 것**: 유형이 `facts.include_types` 에 있고 Fact의 등급이 `max_visibility` 이하인 Fact 전부. 순서는 Fact ID 순서다. 줄 세우거나 개수를 자르지 않는다.
+- **떼어 내는 것**: 등급이 `max_visibility` 를 넘는 값, 그 값의 충돌 기록, 고르지 않은 Fact를 가리키는 `related_fact_ids`. Ledger의 Fact는 바뀌지 않는다.
+- **근거 원문**: 원문의 등급(`source_visibility`)이 `max_visibility` 를 넘으면 `sources` 와 충돌 기록의 발췌를 비우고 원문 위치(`source_ref`)만 남긴다. 등급이 정해지지 않은 출처도 비운다. 내부 로그 한 줄에는 내부용 값이 함께 적혀 있기 때문이다. CS 렌즈는 고객 문의(`voc`)의 발췌만 받는다.
+- **필수 섹션**: `required` 인 섹션의 `fact_types` 에 해당하는 Fact가 입력에 하나도 없으면 그 섹션과 유형을 함께 알린다. 근거 보충이 이 유형을 요청한다.
+- **렌즈 정의의 검증**: Fact 스키마에 없는 유형, 렌즈의 등급으로는 받을 수 없는 유형, `include_types` 에 없는 유형을 쓰는 섹션, `fact_types` 가 없는 필수 섹션은 렌즈를 읽을 때 거부한다.
+- **겹침률**: 두 렌즈가 함께 받은 Fact 수를 둘 중 하나라도 받은 Fact 수로 나눈 값이다. 값이 떼어졌는지는 보지 않고 Fact ID만 센다. 0.8 이상이면 기획서 D1을 다시 본다.
+- **근거가 없는 Fact**: chunk가 지워져 근거가 하나도 남지 않았거나 확정값의 출처가 사라진 Fact가 있으면 그 장애의 선택을 멈추고 다시 추출하라고 알린다. 근거 일부만 지워지고 확정값의 출처가 남은 Fact는 그대로 쓴다.
+- **확인 명령**: `prism-select <주제 팩> [장애 ID ...]`. 렌즈마다 고른 Fact, 채울 Fact가 없는 필수 섹션, 렌즈 쌍의 겹침률을 출력한다. LLM을 부르지 않는다. 어느 렌즈도 Fact를 받지 못한 장애가 있으면 종료 코드 1로 끝난다. 필수 섹션이 비거나 겹침률이 기준을 넘는 것은 출력으로만 알린다.
+
+Mock fixture의 Fact 12개(`fixtures/facts_INC-0123.json`)로 잰 값은 다음과 같다. 실제 추출 결과로는 아직 재지 않았다.
+
+| 렌즈 | 입력 Fact 수 | 채울 Fact가 없는 필수 섹션 |
+|---|---|---|
+| `dev_rca` | 7 | 없음 |
+| `ops_action` | 7 | 없음 |
+| `cs_customer_reply` | 4 | 없음 |
+| `exec_brief` | 3 | `sla` (SLA Fact가 없어 근거 보충 대상) |
+
+겹침률은 `dev_rca` 와 `ops_action` 이 56%로 가장 높고 나머지 쌍은 10~43%다. `exec_brief` 의 입력 3개는 모두 `ops_action` 의 입력에 들어 있다.
 
 ### 근거 보충
 
@@ -148,6 +172,8 @@ topic_packs/<이름>/data/
 | 공통 문서만 다시 수집했을 때 어느 장애의 Fact를 다시 추출할지. 지금은 장애마다 직접 다시 추출한다 | WBS 3.9 |
 | Fact ID의 번호 자리수. 지금은 두 자리라 한 장애의 Fact가 99개를 넘으면 ID 순서가 어긋난다 | WBS 2.1 (데이터 규모가 정해질 때) |
 | 정답 Fact 대비 재현율을 재는 방법과 정답 목록의 형식 | WBS 2.1, 3.3 |
+| 주제 팩의 렌즈 정의를 `lenses` 테이블에 넣는 시점과 방법. 지금은 사실 선택이 YAML을 직접 읽는다 | WBS 3.8 (렌즈 조회 API를 넣을 때) |
+| Fact Trace 카드(GET /facts)의 근거 발췌에도 등급을 적용할지. 렌즈 입력에서는 등급이 넘는 발췌를 비운다 | WBS 3.8 |
 | 마스킹 규칙의 정의(이름별 패턴, 사전, 표시명)와 파일 위치. fixture의 표시명은 임시 값이다 | WBS 2.1, 3.7 |
 | 마스킹을 시연할 렌즈와 데이터. CS 렌즈는 내부 값이 입력에 없어 가릴 것이 거의 없다 | WBS 2.1 |
 | 진행 중인 장애(`ended_at` 없음, `eta` Fact)의 데이터와 fixture | WBS 2.1 |

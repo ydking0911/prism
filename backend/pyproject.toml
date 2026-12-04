@@ -22,6 +22,7 @@ dependencies = [
 [project.scripts]
 prism-extract = "prism.interfaces.cli.extract:main"
 prism-ingest = "prism.interfaces.cli.ingest:main"
+prism-select = "prism.interfaces.cli.select:main"
 
 [dependency-groups]
 dev = [

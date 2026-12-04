@@ -428,8 +428,8 @@ backend/src/prism/
     lens/              lens.py  selection.py
     rendering/         sentence.py  slot.py  verifier.py  masking.py
   application/
-    ingest_records.py  extract_facts.py  render_lens.py
-    run_lenses.py  supplement_evidence.py  ports.py
+    ingest_records.py  extract_facts.py  select_lens_facts.py
+    render_lens.py  run_lenses.py  supplement_evidence.py  ports.py
   infrastructure/
     config.py  db/  llm/  embedding/  tokenizer/  topic_pack/
   interfaces/
