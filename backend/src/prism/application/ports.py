@@ -1,6 +1,7 @@
 """유스케이스가 바깥 기능을 쓸 때 받는 포트. 구현은 infrastructure 에 있다."""
 
-from typing import Protocol
+from collections.abc import Mapping
+from typing import Any, Protocol
 
 
 class Tokenizer(Protocol):
@@ -12,4 +13,12 @@ class Tokenizer(Protocol):
 class Embedder(Protocol):
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         """저장할 원문의 임베딩을 입력 순서대로 돌려준다."""
+        ...
+
+
+class LanguageModel(Protocol):
+    async def generate_json(
+        self, *, system: str, prompt: str, schema: Mapping[str, Any]
+    ) -> Mapping[str, Any]:
+        """JSON 스키마에 맞는 객체 하나를 돌려준다. 제공자가 무엇인지는 구현만 안다."""
         ...

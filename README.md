@@ -101,10 +101,11 @@ API가 뜨면 `http://127.0.0.1:8000/api/health` 가 `{"status":"ok","contract_v
 | 린트 | `docker compose run --rm api ruff check` |
 | 포맷 확인 | `docker compose run --rm api ruff format --check` |
 | 원천 데이터 수집 | `docker compose run --rm api prism-ingest incident` |
+| Fact 추출 | `docker compose run --rm api prism-extract incident` |
 | 코드나 의존성을 바꾼 뒤 다시 띄우기 | `docker compose up --build` |
 | DB를 비우고 처음부터 | `docker compose down -v` |
 
-수집은 `topic_packs/incident/data/` 의 원천 데이터를 chunk로 저장한다. `.env` 의 `EMBEDDING_API_KEY` 가 비어 있으면 임베딩만 건너뛴다. 데이터 형식은 [docs/architecture.md](docs/architecture.md)에 있다.
+수집은 `topic_packs/incident/data/` 의 원천 데이터를 chunk로 저장한다. `.env` 의 `EMBEDDING_API_KEY` 가 비어 있으면 임베딩만 건너뛴다. Fact 추출은 수집된 chunk를 Claude에 넘겨 Fact를 만들고, 장애 ID를 덧붙이면 그 장애만 추출한다. `LLM_API_KEY` 가 비어 있으면 실행되지 않는다. 데이터 형식과 추출 규칙은 [docs/architecture.md](docs/architecture.md)에 있다.
 
 PR을 올리면 GitHub Actions가 위의 린트, 포맷 확인, 테스트와 health 확인을 같은 compose로 돌린다(`.github/workflows/ci.yml`).
 

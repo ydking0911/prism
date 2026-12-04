@@ -2,7 +2,7 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from prism.domain.chunk import Chunk
+from prism.domain.chunk import Chunk, SourceRecord
 from prism.infrastructure.db.chunk import ChunkRow
 
 
@@ -70,3 +70,21 @@ class SqlChunkRepository:
             )
         )
         return deleted.rowcount
+
+    async def list_for_incident(self, incident_id: str) -> list[SourceRecord]:
+        rows = await self._session.execute(
+            select(
+                ChunkRow.source_type, ChunkRow.source_ref, ChunkRow.occurred_at, ChunkRow.content
+            )
+            .where((ChunkRow.incident_id == incident_id) | ChunkRow.incident_id.is_(None))
+            .order_by(ChunkRow.occurred_at.asc().nulls_last(), ChunkRow.source_ref)
+        )
+        return [
+            SourceRecord(
+                source_type=row.source_type,
+                source_ref=row.source_ref,
+                occurred_at=row.occurred_at,
+                content=row.content,
+            )
+            for row in rows
+        ]

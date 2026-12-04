@@ -8,6 +8,7 @@ from prism.infrastructure.topic_pack import (
     list_incident_ids,
     load_chunk_max_chars,
     load_common_records,
+    load_fact_schema,
     load_incident,
     load_search_terms,
     load_source_visibility,
@@ -113,3 +114,60 @@ def test_형식이_틀린_줄은_파일과_줄_번호를_알린다(tmp_path: Pat
 
     with pytest.raises(ValueError, match="2번째 줄"):
         load_common_records(pack)
+
+
+def test_Fact_스키마는_유형과_출처_우선순위를_담는다(pack_dir: Path) -> None:
+    schema = load_fact_schema(pack_dir)
+
+    assert schema.source_rank("log") < schema.source_rank("ticket") < schema.source_rank("voc")
+    impact = schema.fact_types["impact_scope"]
+    assert impact.visibility == "public"
+    assert (impact.values["error_rate"].kind, impact.values["error_rate"].visibility) == (
+        "percent",
+        "internal",
+    )
+    assert impact.values["duration"].minutes_between == ("start", "end")
+    assert schema.fact_types["customer_report"].values["count"].unit == "건"
+    assert schema.fact_types["workaround"].values == {}
+
+
+def test_fixture의_Fact는_스키마의_유형과_등급을_따른다(pack_dir: Path) -> None:
+    schema = load_fact_schema(pack_dir)
+    path = pack_dir / "fixtures" / "facts_INC-0123.json"
+    facts = json.loads(path.read_text(encoding="utf-8"))["items"]
+
+    for fact in facts:
+        spec = schema.fact_types[fact["type"]]
+        assert fact["visibility"] == spec.visibility, fact["fact_id"]
+        for key, value in fact["values"].items():
+            expected = spec.values[key]
+            assert (value["kind"], value["unit"], value["visibility"]) == (
+                expected.kind,
+                expected.unit,
+                expected.visibility,
+            ), f"{fact['fact_id']}.{key}"
+
+
+@pytest.mark.parametrize(
+    ("fact_types", "message"),
+    [
+        ("{}", "fact_types"),
+        ("{a: {visibility: secret, values: {}}}", "fact_types.a"),
+        ("{a: {values: {}}}", "fact_types.a"),
+        ("{a: {visibility: public, values: {n: {kind: count, visibility: public}}}}", "n"),
+        ("{a: {visibility: internal, values: {n: {kind: id, visibility: public}}}}", "n"),
+        ("{a: {visibility: public, values: {n: {kind: id}}}}", "n"),
+        (
+            "{a: {visibility: public, values: "
+            "{n: {kind: duration, visibility: public, minutes_between: [x]}}}}",
+            "n",
+        ),
+    ],
+)
+def test_Fact_스키마의_형식이_틀리면_위치를_알린다(
+    tmp_path: Path, fact_types: str, message: str
+) -> None:
+    pack = _write_pack(tmp_path, f"source_types: [log]\nfact_types: {fact_types}\n")
+
+    with pytest.raises(ValueError, match=message):
+        load_fact_schema(pack)
