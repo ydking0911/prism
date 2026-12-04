@@ -8,15 +8,21 @@ dependencies = [
     "alembic>=1.14",
     "asyncpg>=0.30",
     "fastapi>=0.115",
+    "httpx2>=1.0",
+    "kiwipiepy>=0.25",
+    "pgvector>=0.5",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "uvicorn[standard]>=0.32",
 ]
 
+[project.scripts]
+prism-ingest = "prism.interfaces.cli.ingest:main"
+
 [dependency-groups]
 dev = [
-    "httpx2>=1.0",
     "import-linter>=2.1",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
@@ -40,6 +46,10 @@ asyncio_default_fixture_loop_scope = "function"
 line-length = 100
 target-version = "py313"
 src = ["src", "tests"]
+
+[tool.ruff.format]
+# 머지된 마이그레이션 파일은 고치지 않는다 (docs/CONVENTIONS.md 6절).
+exclude = ["migrations/versions/0001_initial.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -67,10 +77,14 @@ forbidden_modules = [
     "alembic",
     "asyncpg",
     "fastapi",
+    "httpx2",
+    "kiwipiepy",
+    "pgvector",
     "pydantic_settings",
     "sqlalchemy",
     "starlette",
     "uvicorn",
+    "yaml",
 ]
 
 [[tool.importlinter.contracts]]

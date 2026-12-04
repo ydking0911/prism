@@ -211,6 +211,7 @@ docker compose run --rm -v ./backend:/app/backend api uv lock
 - `.env` 는 커밋하지 않는다. `.env.example` 은 커밋하고, **코드가 읽는 모든 키**를 담는다. 시크릿이 아닌 값은 바로 쓸 수 있는 기본값을 적고, 시크릿은 값을 비워 둔다. 키마다 한 줄 주석으로 용도를 적는다.
 - 새 컴퓨터에서는 `.env.example` 을 `.env` 로 복사하고 시크릿만 채우면 전체가 떠야 한다.
 - DB 비밀번호(`POSTGRES_PASSWORD`)는 시크릿으로 보지 않고 `.env.example` 에 개발용 기본값을 둔다. DB가 compose 내부 네트워크에서만 닿고, 값이 비어 있으면 복사만 해서는 테스트가 돌지 않기 때문이다.
+- 외부 API 키(`EMBEDDING_API_KEY` 등)는 비워 둘 수 있다. 비어 있으면 그 키를 쓰는 기능만 건너뛰고, 건너뛴 사실을 출력한다. 키 이름 자체가 `.env` 에 없으면 다른 키와 마찬가지로 멈춘다.
 - 컴퓨터 간 `.env` 공유는 git이 아닌 비밀번호 관리자 등 별도 수단으로 한다.
 
 ### 이름
@@ -426,10 +427,10 @@ backend/src/prism/
     lens/              lens.py  selection.py
     rendering/         sentence.py  slot.py  verifier.py  masking.py
   application/
-    ingest_incident.py  extract_facts.py  render_lens.py
+    ingest_records.py  extract_facts.py  render_lens.py
     run_lenses.py  supplement_evidence.py  ports.py
   infrastructure/
-    config.py  db/  llm/  embedding/  topic_pack/
+    config.py  db/  llm/  embedding/  tokenizer/  topic_pack/
   interfaces/
     http/  sse/  cli/
 backend/tests/

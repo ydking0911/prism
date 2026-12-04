@@ -7,7 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """코드가 읽는 환경 변수. 필드 이름의 대문자가 키 이름이고 기본값은 두지 않는다."""
+    """코드가 읽는 환경 변수. 필드 이름의 대문자가 키 이름이고 기본값은 두지 않는다.
+
+    외부 API 키는 비워 둘 수 있다. 비어 있으면 그 기능만 건너뛴다.
+    """
 
     model_config = SettingsConfigDict(frozen=True, extra="ignore")
 
@@ -16,6 +19,8 @@ class Settings(BaseSettings):
     postgres_db: str = Field(min_length=1)
     postgres_user: str = Field(min_length=1)
     postgres_password: SecretStr = Field(min_length=1)
+    embedding_api_key: SecretStr
+    embedding_model: str = Field(min_length=1)
 
 
 def load_settings() -> Settings:

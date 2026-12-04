@@ -1,0 +1,5 @@
+{"source_type": "runbook", "source_ref": "runbook:RB-003#1", "occurred_at": null, "content": "로그인 서비스의 월간 가용성 목표는 99.9%이며 허용 중단 시간은 43분이다."}
+{"source_type": "runbook", "source_ref": "runbook:RB-012#3", "occurred_at": null, "content": "롤백 후에는 세션 캐시를 비워 남은 오류 세션을 정리한다."}
+{"source_type": "runbook", "source_ref": "runbook:RB-012#4", "occurred_at": null, "content": "롤백 후 10분 동안 로그인 성공률이 정상 범위인지 확인한다."}
+{"source_type": "runbook", "source_ref": "runbook:RB-012#5", "occurred_at": null, "content": "고객 안내: 로그인이 계속 되지 않으면 앱을 완전히 종료한 뒤 다시 실행."}
+{"source_type": "runbook", "source_ref": "runbook:RB-020#1", "occurred_at": null, "content": "DB 백업은 매일 새벽에 수행하고 복구 절차는 분기마다 점검한다."}
